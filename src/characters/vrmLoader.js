@@ -1,0 +1,67 @@
+import {isSwordAttack,SwordLayer} from './swordLayer.js';
+import {animationConfig} from '../data/animationConfig.js';
+import {Locomotion} from './locomotion.js';
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
+import {Motion} from './animationStateMachine.js';
+import {characterFiles} from './config.js';
+
+const loader=new GLTFLoader().register(parser=>new VRMLoaderPlugin(parser));
+export function actor(name){
+  const root=new T.Group();root.name=name;
+  const wolf=name==='BriarWolf';
+  const builtin='assets/characters/'+name+(wolf?'.glb':'.vrm');
+  root.userData.ready=loader.loadAsync(characterFiles[name]||builtin).catch(error=>{
+    if(characterFiles[name]===builtin)throw error;
+    return loader.loadAsync(builtin);
+  }).then(gltf=>{
+    const vrm=gltf.userData.vrm,model=gltf.scene;
+    if(vrm?.meta.metaVersion==='0')VRMUtils.rotateVRM0(vrm);
+    model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});
+    const mount=root.userData.visualRoot||root;
+    if(name==='Ana'||root.userData.visualRoot){
+      model.updateMatrixWorld(true);
+      const bounds=new T.Box3().setFromObject(model,true);
+      const height=bounds.max.y-bounds.min.y;
+      if(Number.isFinite(height)&&height>0){
+        const visual=new T.Group();
+        visual.scale.setScalar(name==='Ana'?animationConfig.anaHeight/height:1);
+        visual.position.y=-bounds.min.y*visual.scale.y;
+        visual.add(model);mount.add(visual);
+        root.userData.restHeight=height*visual.scale.y;
+      }else mount.add(model);
+    }else mount.add(model);
+    root.updateMatrixWorld(true);
+    const bone=n=>vrm?.humanoid.getNormalizedBoneNode(n)||model.getObjectByName(n);
+    const motion=new Motion(model,bone,wolf);const gait=vrm?new Locomotion(root,vrm,name):null;let age=root.id%11*.36;const previous=root.position.clone();
+    const swordLayer=vrm?new SwordLayer(vrm.humanoid):null;
+    root.userData.gait=gait;
+    const materials=new Set();model.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.emissive)materials.add(m)});
+    root.userData.animate=(state,dt,target,serial)=>{
+      age+=dt;
+      root.userData.maskRig?.restore();
+      swordLayer?.restore();
+      const pacing=wolf&&['walk','run','sprint'].includes(state)?T.MathUtils.clamp(root.position.distanceTo(previous)/(Math.max(dt,.001)*1.9),animationConfig.playback.min,animationConfig.playback.max):1;
+      const masked=vrm&&isSwordAttack(state);
+      const base=masked?(root.userData.baseState||(root.position.distanceToSquared(previous)>.000001?'run':'idle')):state;
+      previous.copy(root.position);motion.update(base,dt*pacing,masked?undefined:serial);
+      if(vrm){
+        gait.update(base,dt,target);swordLayer.update(state,dt,serial);root.userData.poseWeapon?.(dt);gait.steadyHead(base);
+        root.userData.maskRig?.update(dt);
+        const distant=target&&root.position.distanceToSquared(target.position)>45**2;
+        if(vrm.lookAt)vrm.lookAt.target=gait.gaze;
+        const exp=vrm.expressionManager;
+        exp?.setValue('blink',Math.max(0,1-Math.abs((age%3.9)-3.65)/.1));
+        exp?.setValue('happy',state==='talk'?.55:0);exp?.setValue('aa',state==='talk'?Math.abs(Math.sin(age*9))*.78:0);
+        exp?.setValue('angry',state==='heavy'||state.startsWith('combo')?.55:0);exp?.setValue('surprised',state==='hurt'?.9:0);
+        if(distant){vrm.humanoid.update();exp?.update()}else vrm.update(dt);
+      }
+      for(const m of materials)m.emissive.setHex(state==='hurt'?0x89392e:0);
+    };
+    root.userData.animate('idle',.016);
+    root.userData.vrm=vrm;
+    return model;
+  }).catch(error=>{console.error('Character could not load',name,error);return null});
+  return root;
+}

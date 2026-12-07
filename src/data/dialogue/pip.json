@@ -1,0 +1,40 @@
+{
+  "start": "welcome",
+  "nodes": {
+    "welcome": {
+      "lines": [
+        {
+          "text": "Did you see that flash by the well?",
+          "gesture": "nod",
+          "emotion": "surprised"
+        },
+        {
+          "text": "I bet it was a waylight. They know all the best hiding places.",
+          "gesture": "wave",
+          "emotion": "happy"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Can rabbits hear waylights?",
+          "icon": "talk",
+          "next": "local"
+        },
+        {
+          "label": "Farewell",
+          "icon": "door",
+          "action": "leave"
+        }
+      ]
+    },
+    "local": {
+      "lines": [
+        {
+          "text": "Of course! Why else would I have picked these ears?",
+          "gesture": "nod",
+          "emotion": "happy"
+        }
+      ]
+    }
+  }
+}

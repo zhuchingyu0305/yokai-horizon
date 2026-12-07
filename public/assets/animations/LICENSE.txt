@@ -1,0 +1,3 @@
+Crownvale motion library: original normalized humanoid and quadruped keyframes
+authored in src/characters/animationStateMachine.js. CC0 1.0 Universal.
+The clips are assembled at load time against each avatar's own skeleton.

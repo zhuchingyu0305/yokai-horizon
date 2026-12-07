@@ -1,0 +1,4 @@
+Liora.vrm, Rowan.vrm, Elowen.vrm, Marta.vrm, Pip.vrm, Bran.vrm, Aya.vrm,
+Nell.vrm, Bandit.vrm, Guardian.vrm and BriarWolf.glb
+Source: original Crownvale meshes, skeletons and painted palette atlases generated
+by scripts/make_cast.py in this project. License: CC0 1.0 Universal.

@@ -1,0 +1,394 @@
+[
+  {
+    "name": "Warden Elowen",
+    "model": "Elowen",
+    "behavior": "stationary",
+    "work": "read",
+    "spot": [
+      -11,
+      -7
+    ],
+    "home": [
+      -12.5,
+      1
+    ],
+    "lines": [
+      "Keep to the lantern road.",
+      "The Archive watches over this valley."
+    ],
+    "dialogue": "elowen",
+    "role": "Warden",
+    "mask": {
+      "base": "deer",
+      "color": "ivory",
+      "face": "serene",
+      "decoration": "filigree",
+      "slots": {
+        "top": "antlers",
+        "side": null,
+        "chin": null
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "elowen"
+  },
+  {
+    "name": "Mira",
+    "model": "Marta",
+    "behavior": "stationary",
+    "work": "sweep",
+    "shop": "general",
+    "spot": [
+      -5,
+      6.6
+    ],
+    "home": [
+      -9,
+      14.4
+    ],
+    "lines": [
+      "Fresh apples from the meadow!",
+      "Lovely weather today."
+    ],
+    "dialogue": "mira",
+    "role": "Merchant",
+    "mask": {
+      "base": "fox",
+      "color": "cream",
+      "face": "wink",
+      "decoration": "coins",
+      "slots": {
+        "top": null,
+        "side": "leaves",
+        "chin": "coin"
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "eveningSpot": [-21, 2],
+    "id": "mira"
+  },
+  {
+    "name": "Bram",
+    "model": "Bran",
+    "behavior": "stationary",
+    "work": "hammer",
+    "shop": "forge",
+    "spot": [
+      -15.5,
+      18
+    ],
+    "home": [
+      -15.6,
+      16
+    ],
+    "lines": [
+      "Good steel takes patience.",
+      "That edge could use a little work."
+    ],
+    "dialogue": "bram",
+    "role": "Blacksmith",
+    "mask": {
+      "base": "bear",
+      "color": "brown",
+      "face": "stern",
+      "decoration": "soot",
+      "slots": {
+        "top": null,
+        "side": null,
+        "chin": "hammer"
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "bram"
+  },
+  {
+    "name": "Old Fenna",
+    "model": "Nell",
+    "behavior": "stationary",
+    "work": "read",
+    "shop": "herbs",
+    "spot": [
+      5,
+      -0.9
+    ],
+    "home": [
+      8.6,
+      12
+    ],
+    "lines": [
+      "Moonmint opens after dusk.",
+      "Wolves were seen near the forest."
+    ],
+    "dialogue": "fenna",
+    "role": "Herbalist",
+    "mask": {
+      "base": "owl",
+      "color": "mint",
+      "face": "sleepy",
+      "decoration": "feathers",
+      "slots": {
+        "top": null,
+        "side": "flower",
+        "chin": null
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "fenna"
+  },
+  {
+    "name": "Traveling Merchant",
+    "model": "Aya",
+    "behavior": "stationary",
+    "work": "stretch",
+    "shop": "traveler",
+    "spot": [
+      10.7,
+      19.8
+    ],
+    "home": [
+      -12.5,
+      3
+    ],
+    "lines": [
+      "These came over the mountain pass."
+    ],
+    "dialogue": "traveler",
+    "role": "Wayfarer",
+    "mask": {
+      "base": "raven",
+      "color": "navy",
+      "face": "blank",
+      "decoration": "runes",
+      "slots": {
+        "top": "hood",
+        "side": "plume",
+        "chin": null
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "traveler"
+  },
+  {
+    "name": "Pip",
+    "scale": 0.78,
+    "model": "Pip",
+    "behavior": "wanderer",
+    "spot": [
+      3,
+      4
+    ],
+    "home": [
+      1,
+      26.7
+    ],
+    "lines": [
+      "Meet me by the well.",
+      "I saw a waylight in the trees."
+    ],
+    "dialogue": "pip",
+    "role": "Village child",
+    "mask": {
+      "base": "bunny",
+      "color": "pink",
+      "face": "happy",
+      "decoration": "lilies",
+      "slots": {
+        "top": "bow",
+        "side": null,
+        "chin": null
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "pip"
+  },
+  {
+    "name": "Wren",
+    "model": "Aya",
+    "behavior": "wanderer",
+    "spot": [
+      -3,
+      8
+    ],
+    "home": [
+      -5,
+      -8
+    ],
+    "lines": [
+      "The benches are warm in the sun.",
+      "Lovely weather today."
+    ],
+    "dialogue": "wren",
+    "role": "Villager",
+    "mask": {
+      "base": "sheep",
+      "color": "cream",
+      "face": "calm",
+      "decoration": "grain",
+      "slots": {
+        "top": "wool",
+        "side": null,
+        "chin": "bell"
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "wren"
+  },
+  {
+    "name": "Westmere Guard",
+    "model": "Bran",
+    "behavior": "patrol",
+    "spot": [
+      -12,
+      14
+    ],
+    "home": [
+      -12,
+      -7
+    ],
+    "lines": [
+      "All quiet on the western road.",
+      "Watch the dark beyond the lamps."
+    ],
+    "dialogue": "guard",
+    "role": "Town guard",
+    "mask": {
+      "base": "watchcat",
+      "color": "silver",
+      "face": "stern",
+      "decoration": "rivets",
+      "slots": {
+        "top": "crest",
+        "side": null,
+        "chin": null
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "guard"
+  },
+  {
+    "name": "Roadside Bandit",
+    "model": "Bandit",
+    "encounterKind": "bandit",
+    "mask": {
+      "base": "badger",
+      "color": "wood",
+      "face": "stern",
+      "decoration": "stripes",
+      "slots": {
+        "top": null,
+        "side": "clip",
+        "chin": null
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "bandit"
+  },
+  {
+    "name": "Hollow Husk",
+    "model": "Guardian",
+    "encounterKind": "guardian",
+    "mask": {
+      "base": "moth",
+      "color": "teal",
+      "face": "blank",
+      "decoration": "runes",
+      "slots": {
+        "top": "antennae",
+        "side": "veil",
+        "chin": null
+      },
+      "offset": [
+        0,
+        0.122,
+        0.122
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    "id": "guardian"
+  }
+]

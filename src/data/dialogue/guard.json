@@ -1,0 +1,40 @@
+{
+  "start": "welcome",
+  "nodes": {
+    "welcome": {
+      "lines": [
+        {
+          "text": "The lantern road is clear as far as the bridge.",
+          "gesture": "nod",
+          "emotion": "happy"
+        },
+        {
+          "text": "Keep a light with you if you go beyond it.",
+          "gesture": "nod",
+          "emotion": "worried"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Why wear matching crests?",
+          "icon": "talk",
+          "next": "local"
+        },
+        {
+          "label": "Farewell",
+          "icon": "door",
+          "action": "leave"
+        }
+      ]
+    },
+    "local": {
+      "lines": [
+        {
+          "text": "So anyone can find a guard in the fog. Even a child knows that mark.",
+          "gesture": "nod",
+          "emotion": "happy"
+        }
+      ]
+    }
+  }
+}

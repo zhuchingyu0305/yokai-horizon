@@ -1,0 +1,1 @@
+Original Crownvale icon artwork. Each PNG is an orthographic toon render of a procedural three-dimensional item model defined in scripts/render_items.py. No third-party icon artwork is used.

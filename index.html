@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#193638"><title>Yokai Horizon</title></head><body>
+<main id="world" data-screen="title">
+<canvas id="game" tabindex="0" aria-label="Crownvale game"></canvas><div class="vignette"></div>
+<section id="hud" aria-label="Game interface">
+<div class="quest"><button id="pause" aria-label="Pause game">☰</button><button id="quest-button" aria-label="Open quest log"><small>Active quest</small><strong id="quest-title"></strong><span id="quest-line"></span></button></div>
+<button id="map-button" aria-label="Open map"><canvas id="minimap" width="144" height="144"></canvas><small>N</small></button>
+<div class="vitals"><button id="character-button" aria-label="Open character"><img id="portrait" alt=""></button><div><small>LV 01</small><strong id="hero-name">Wayfarer</strong><div class="bar"><i id="health-fill"></i></div><span id="health-text"></span><div class="bar stamina"><i id="energy"></i></div></div></div>
+<div class="almanac"><span id="crowns"></span><time id="clock"></time></div><div id="climb-stamina" hidden aria-label="Climbing stamina"></div><div id="speech"></div><div id="quick-food" aria-label="Quick-use food"></div><div id="glide-hint" hidden>Space — Glide</div><div class="skills"><button data-key="h"><b>H</b>Sword</button><button data-key="k"><b>K</b>Heavy</button><button data-key="q"><b>Q</b>Dash</button></div>
+<div id="enemy-health"><small id="enemy-health-label"></small><div class="bar"><i id="enemy-health-fill"></i></div></div>
+<div id="pickup-feed" aria-live="polite"></div><div id="feed" aria-live="polite"></div><div id="zone" hidden></div><div id="interaction-prompt"></div><div id="damage"></div><span id="cursor-hint" aria-live="polite" hidden></span><span id="world-tip" role="tooltip" hidden></span>
+</section>
+<section id="overlay" aria-label="Game menu"></section>
+</main><script type="module" src="/src/main.js"></script></body></html>

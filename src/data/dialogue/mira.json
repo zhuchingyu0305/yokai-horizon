@@ -1,0 +1,56 @@
+{
+  "start": "welcome",
+  "nodes": {
+    "welcome": {
+      "lines": [
+        {
+          "text": "There you are! The cart from {place:Greenwake Fields} finally made it through.",
+          "gesture": "nod",
+          "emotion": "happy"
+        },
+        {
+          "text": "I saved the unbruised apples for the morning crowd.",
+          "gesture": "wave",
+          "emotion": "happy"
+        },
+        {
+          "text": "I’ll open the shop again in the morning.",
+          "gesture": "nod",
+          "emotion": "happy",
+          "when": {
+            "shopOpen": false
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Browse your wares",
+          "icon": "coin",
+          "when": {
+            "shopOpen": true
+          },
+          "action": "shop"
+        },
+        {
+          "label": "Why the coin on your mask?",
+          "icon": "talk",
+          "next": "local"
+        },
+        {
+          "label": "Farewell",
+          "icon": "door",
+          "action": "leave"
+        }
+      ]
+    },
+    "local": {
+      "lines": [
+        {
+          "text": "My first crown! Our artisan hung it under the fox’s chin for luck.",
+          "gesture": "nod",
+          "emotion": "happy"
+        }
+      ]
+    }
+  }
+}

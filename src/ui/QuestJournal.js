@@ -1,0 +1,141 @@
+import {maskPortrait} from './maskPortrait.js';
+import {crownvale} from '../data/crownvale.js';
+import {lookoutQuest} from '../data/questGuidance.js';
+import {glyph} from './journalIcons.js';
+import {itemIcon,clearItemTip} from './itemIcons.js';
+
+const quests=[crownvale.quest,lookoutQuest];
+const tabs=[['story','Main Story','star'],['side','Side Quests','gem'],['daily','Commissions/Daily','daily'],['completed','Completed','check']];
+const el=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls;if(text!==undefined)node.textContent=text;return node};
+function button(cls,label,fn){const b=el('button',cls);b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;return b}
+export function rewardTiles(quest){
+  const group=el('div','journal-rewards');
+  const {crowns,materials,weapon}=quest.reward;
+  for(const [name,n] of [['Crowns',crowns],['Iron',materials],[weapon,weapon?1:0]]){
+    if(!n)continue;const tile=itemIcon(name,43);tile.append(el('b','reward-count',String(n)));group.append(tile);
+  }
+  return group;
+}
+export class QuestJournal{
+  constructor(menus){
+    this.m=menus;this.g=menus.game;
+    this.state=this.g.saved.journal??{seen:{}};this.state.seen??={};this.folded=new Set();
+  }
+  stage(q){return q===crownvale.quest?this.g.quest.stage:this.g.outlookClaimed?2:Number(this.g.guidance.located)}
+  done(q){return q===crownvale.quest?this.g.quest.completed:this.g.outlookClaimed}
+  category(q){return this.done(q)?'completed':q.category}
+  revision(q){
+    const stage=this.stage(q);
+    return q===crownvale.quest&&stage===2?[stage,Number(this.g.leverPulled),this.g.puzzleIndex].join('.'):String(stage);
+  }
+  badge(q){const seen=this.state.seen[q.id];return seen===undefined?'NEW':seen!==this.revision(q)?'UPDATED':''}
+  open(host){
+    const last=quests.find(q=>q.id===this.state.last)||quests.find(q=>q.id===this.g.guidance.tracked)||quests[0];
+    this.categoryKey=this.category(last);this.selected=last;
+    this.host=el('section','quest-journal');this.host.setAttribute('role','dialog');this.host.setAttribute('aria-modal','true');this.host.setAttribute('aria-label','Quest Log');this.host.tabIndex=-1;host.append(this.host);
+    this.folded.delete(this.categoryKey+'|'+last.region);this.g.audio.pageTurn();this.render();this.host.focus({preventScroll:true});
+  }
+  close(next='play',after){
+    if(this.closing)return;this.closing=true;this.g.audio.pageTurn();clearItemTip();
+    const anim=this.host.animate([{opacity:1,scale:'1'},{opacity:0,scale:'.986'}],{duration:185,fill:'forwards'});
+    anim.onfinish=()=>{this.closing=false;this.m.show(next);after?.()};
+  }
+  choose(q){this.selected=q;this.render()}
+  switchTab(id){
+    this.categoryKey=id;
+    const entries=quests.filter(q=>this.category(q)===id);
+    this.selected=entries.find(q=>q.id===this.state.last)??entries[0];this.render();
+  }
+  track(){
+    const q=this.selected;if(!q||this.done(q))return;
+    this.g.guidance.track(this.g.guidance.tracked===q.id?null:q.id);this.render();
+  }
+  key(k){
+    if(this.closing)return true;
+    if(['escape','l','j'].includes(k)){this.close();return true}
+    if(['q','e','a','d','arrowleft','arrowright'].includes(k)){
+      const index=tabs.findIndex(([id])=>id===this.categoryKey);
+      this.switchTab(tabs[(index+(['q','a','arrowleft'].includes(k)?3:1))%4][0]);return true;
+    }
+    if(['w','s','arrowup','arrowdown'].includes(k)){
+      const entries=quests.filter(q=>this.category(q)===this.categoryKey&&!this.folded.has(this.categoryKey+'|'+q.region));
+      if(entries.length)this.choose(entries[(entries.indexOf(this.selected)+(['w','arrowup'].includes(k)?entries.length-1:1))%entries.length]);return true;
+    }
+    if(k==='t'){this.track();return true}return false;
+  }
+  render(){
+    clearItemTip();const host=this.host;host.replaceChildren();
+    const header=el('header','journal-header'),title=el('h1','journal-title','Quest Log');title.prepend(glyph('book'));
+    const nav=el('nav','journal-tabs');nav.setAttribute('aria-label','Quest categories');
+    for(const [id,name,icon] of tabs){
+      const b=button('journal-tab '+id,name,()=>this.switchTab(id));b.setAttribute('aria-pressed',String(id===this.categoryKey));
+      b.append(glyph(icon),el('span','',name),el('small','',String(quests.filter(q=>this.category(q)===id).length)));nav.append(b);
+    }
+    const close=button('journal-close','Close Quest Log',()=>this.close());close.append(el('kbd','','L / Esc'),' Close');
+    header.append(title,nav,close);host.append(header);
+    const body=el('div','journal-body'),list=el('aside','journal-list'),entries=quests.filter(q=>this.category(q)===this.categoryKey);
+    body.append(list);host.append(body);
+    for(const region of new Set(entries.map(q=>q.region))){
+      const key=this.categoryKey+'|'+region,folded=this.folded.has(key);
+      const fold=button('journal-region',region,()=>{if(folded)this.folded.delete(key);else this.folded.add(key);this.render()});
+      fold.setAttribute('aria-expanded',String(!folded));fold.append(glyph('fold'),region);list.append(fold);
+      if(folded)continue;
+      for(const q of entries.filter(q=>q.region===region)){
+        const row=button('journal-card '+q.category,q.title,()=>this.choose(q));row.classList.toggle('finished',this.done(q));
+        row.setAttribute('aria-pressed',String(q===this.selected));row.append(glyph(q.category==='story'?'star':'gem'));
+        const info=el('span','card-info');info.append(el('strong','',q.title),el('span','card-region',region));row.append(info);
+        const status=el('span','card-status');
+        if(q.id===this.g.guidance.tracked&&!this.done(q)){const pin=glyph('track');pin.title='Tracking';status.append(pin)}
+        status.append(el('span','',this.stage(q)+'/'+q.steps.length));row.append(status);
+        const badge=this.badge(q);
+        if(badge){
+          const flag=el('small','journal-badge',badge);info.append(flag);
+          if(q===this.selected)flag.animate([{opacity:1},{opacity:0}],{delay:650,duration:180,fill:'forwards'}).onfinish=()=>flag.remove();
+        }
+        list.append(row);
+      }
+    }
+    if(!this.selected){
+      list.append(el('p','journal-empty-list','No entries'));
+      const empty=el('section','journal-empty');empty.append(glyph(tabs.find(t=>t[0]===this.categoryKey)[2]),el('h2','',this.categoryKey==='completed'?'No completed quests':'No active commissions'));body.append(empty);return;
+    }
+    const q=this.selected;body.append(this.details(q));
+    if(this.state.last!==q.id||this.badge(q)){
+      this.state.last=q.id;this.state.seen[q.id]=this.revision(q);this.g.save();
+    }
+  }
+  details(q){
+    const stage=this.stage(q),done=this.done(q),target=this.g.guidance.resolve(q.id);
+    const sheet=el('section','journal-sheet'),hero=el('header','journal-hero');
+    hero.style.setProperty('--vista','url("'+new URL('assets/journal/'+q.illustration+'.webp',document.baseURI).href+'")');
+    const label=tabs.find(t=>t[0]===q.category)[1];
+    hero.append(el('small','journal-kicker',[label,q.chapter].filter(Boolean).join(' · ')),el('h2','',q.title));
+    const meta=el('div','journal-meta');meta.append(glyph('location'),q.region,el('span','','Recommended Lv. '+q.level));hero.append(meta);sheet.append(hero);
+    const scroll=el('div','journal-scroll');
+    if(q.giver){const giver=el('div','journal-giver'),img=new Image();const npc=this.g.world.people.find(v=>v.name===q.giver);if(npc)maskPortrait(this.m,npc,img);img.alt=q.giver;
+      const by=el('span','');by.append(el('small','','Quest giver'),el('strong','',q.giver));giver.append(img,by);scroll.append(giver)}
+    scroll.append(el('p','journal-story',q.description[Math.min(stage,q.description.length-1)]),el('h3','journal-rule','Objectives'));
+    const timeline=el('ol','journal-timeline');
+    q.steps.forEach((step,i)=>{
+      const past=done||i<stage,current=!done&&stage===i;
+      const li=el('li',past?'past':current?'current':'future');
+      li.setAttribute('aria-label',(past?'Completed':current?'Current':'Upcoming')+' objective');li.append(glyph(past?'check':'gem'));
+      const text=el('div','');text.append(el('strong','',!past&&!current&&q.hideFuture?'???':step));
+      if(current){
+        if(q===crownvale.quest&&stage===2&&this.g.leverPulled)text.append(el('span','journal-count',this.g.puzzleIndex+'/3 runes'));
+        const hint=el('p','objective-hint',q.hints[i]);if(target)hint.append(el('span','objective-distance',Math.round(this.g.player.root.position.distanceTo(target.point))+' m'));text.append(hint);
+      }
+      li.append(text);timeline.append(li);
+    });
+    scroll.append(timeline,el('h3','journal-rule','Rewards'),rewardTiles(q));sheet.append(scroll);
+    if(!done){
+      const actions=el('footer','journal-actions');
+      const add=(name,icon,fn,cls='')=>{const b=button(cls,name,fn);b.append(glyph(icon),name);actions.append(b)};
+      const tracked=this.g.guidance.tracked===q.id;
+      add(tracked?'Tracking':'Track',tracked?'check':'track',()=>this.track(),'journal-primary');
+      add('Navigate','nav',()=>{if(!tracked)this.g.guidance.track(q.id);this.close('play',()=>this.g.guidance.trigger())});
+      add('Show on Map','map',()=>{this.m.mapObjective=target;this.close('map')});sheet.append(actions);
+    }
+    return sheet;
+  }
+}

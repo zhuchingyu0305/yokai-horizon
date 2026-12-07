@@ -1,0 +1,40 @@
+{
+  "start": "welcome",
+  "nodes": {
+    "welcome": {
+      "lines": [
+        {
+          "text": "There’s room on the bench, if you’re staying a while.",
+          "gesture": "nod",
+          "emotion": "happy"
+        },
+        {
+          "text": "The swallows are back under the eaves.",
+          "gesture": "nod",
+          "emotion": "happy"
+        }
+      ],
+      "choices": [
+        {
+          "label": "Why did you choose a lamb?",
+          "icon": "talk",
+          "next": "local"
+        },
+        {
+          "label": "Farewell",
+          "icon": "door",
+          "action": "leave"
+        }
+      ]
+    },
+    "local": {
+      "lines": [
+        {
+          "text": "My sister spins wool. The village artisan curled those little horns just like her first spindle.",
+          "gesture": "shrug",
+          "emotion": "happy"
+        }
+      ]
+    }
+  }
+}

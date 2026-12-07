@@ -1,0 +1,56 @@
+{
+  "start": "welcome",
+  "nodes": {
+    "welcome": {
+      "lines": [
+        {
+          "text": "Mind your boots, dear. There’s {item:Moonmint} growing between those stones.",
+          "gesture": "nod",
+          "emotion": "happy"
+        },
+        {
+          "text": "It only opens when the lamps come on.",
+          "gesture": "nod",
+          "emotion": "happy"
+        },
+        {
+          "text": "I’ll open the shop again in the morning.",
+          "gesture": "nod",
+          "emotion": "happy",
+          "when": {
+            "shopOpen": false
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Browse your wares",
+          "icon": "coin",
+          "when": {
+            "shopOpen": true
+          },
+          "action": "shop"
+        },
+        {
+          "label": "What flowers are those?",
+          "icon": "talk",
+          "next": "local"
+        },
+        {
+          "label": "Farewell",
+          "icon": "door",
+          "action": "leave"
+        }
+      ]
+    },
+    "local": {
+      "lines": [
+        {
+          "text": "Last summer’s elderflowers. They still smell sweet when the rain comes.",
+          "gesture": "nod",
+          "emotion": "happy"
+        }
+      ]
+    }
+  }
+}

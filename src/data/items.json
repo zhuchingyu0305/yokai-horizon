@@ -1,0 +1,164 @@
+{
+  "Herbs": {
+    "icon": "icons/herbs.png",
+    "rarity": "common",
+    "description": "Fresh cooking ingredient."
+  },
+  "Apple": {
+    "icon": "icons/apple.png",
+    "rarity": "common",
+    "description": "Fresh cooking ingredient."
+  },
+  "Mushroom": {
+    "icon": "icons/mushroom.png",
+    "rarity": "common",
+    "description": "Fresh cooking ingredient."
+  },
+  "Sweet Berry": {
+    "icon": "icons/sweet_berry.png",
+    "rarity": "common",
+    "description": "Fresh cooking ingredient."
+  },
+  "Wolf Meat": {
+    "icon": "icons/wolf_meat.png",
+    "rarity": "common",
+    "description": "Fresh cooking ingredient."
+  },
+  "Boar Meat": {
+    "icon": "icons/boar_meat.png",
+    "rarity": "common",
+    "description": "Fresh cooking ingredient."
+  },
+  "Fish": {
+    "icon": "icons/fish.png",
+    "rarity": "common",
+    "description": "Fresh cooking ingredient."
+  },
+  "Grilled Meat": {
+    "icon": "icons/grilled_meat.png",
+    "rarity": "common",
+    "description": "Restores 25 HP."
+  },
+  "Berry Pie": {
+    "icon": "icons/berry_pie.png",
+    "rarity": "uncommon",
+    "description": "Restores 30 HP and boosts stamina recovery."
+  },
+  "Mushroom Soup": {
+    "icon": "icons/mushroom_soup.png",
+    "rarity": "common",
+    "description": "Restores 20 HP over 10 seconds."
+  },
+  "Herb Skewer": {
+    "icon": "icons/herb_skewer.png",
+    "rarity": "uncommon",
+    "description": "Restores 40 HP."
+  },
+  "Warden's Stew": {
+    "icon": "icons/wardens_stew.png",
+    "rarity": "rare",
+    "description": "Restores full vitality."
+  },
+  "Torch": {
+    "icon": "icons/torch.png",
+    "rarity": "common",
+    "description": "A resin-soaked traveler’s torch."
+  },
+  "Rope": {
+    "icon": "icons/rope.png",
+    "rarity": "common",
+    "description": "Braided hemp, coiled for travel."
+  },
+  "Ancient Gear": {
+    "icon": "icons/ancient_gear.png",
+    "rarity": "rare",
+    "description": "Salvage from the Drowned Archive."
+  },
+  "Glowing Core": {
+    "icon": "icons/glowing_core.png",
+    "rarity": "epic",
+    "description": "An intact ancient power source."
+  },
+  "Silverleaf": {
+    "icon": "icons/silverleaf.png",
+    "rarity": "uncommon",
+    "description": "A rare herb prized by apothecaries."
+  },
+  "Iron": {
+    "icon": "icons/iron.png",
+    "rarity": "common",
+    "description": "An iron ingot."
+  },
+  "Slime Gel": {
+    "icon": "icons/slime_gel.png",
+    "rarity": "common",
+    "description": "A springy forest reagent."
+  },
+  "Wolf Fang": {
+    "icon": "icons/wolf_fang.png",
+    "rarity": "uncommon",
+    "description": "A hunter’s trophy."
+  },
+  "Thorny Vine": {
+    "icon": "icons/thorny_vine.png",
+    "rarity": "uncommon",
+    "description": "A tough twisting vine."
+  },
+  "Tough Hide": {
+    "icon": "icons/tough_hide.png",
+    "rarity": "uncommon",
+    "description": "Durable boar leather."
+  },
+  "Iron Longsword": {
+    "icon": "icons/iron_longsword.png",
+    "rarity": "uncommon",
+    "description": "Auto-equips your strongest sword.",
+    "effects": "150% base attack"
+  },
+  "Silver Longsword": {
+    "icon": "icons/silver_longsword.png",
+    "rarity": "rare",
+    "description": "Auto-equips your strongest sword.",
+    "effects": "185% base attack"
+  },
+  "Hone Blade": {
+    "icon": "icons/hone_blade.png",
+    "rarity": "common",
+    "description": "Permanent +10% base sword damage per honing."
+  },
+  "Healing Potion": {
+    "icon": "icons/healing_potion.png",
+    "rarity": "uncommon",
+    "description": "Drink in the field pack for 40 HP."
+  },
+  "Stamina Potion": {
+    "icon": "icons/stamina_potion.png",
+    "rarity": "uncommon",
+    "description": "Drink in the field pack for 50 stamina."
+  },
+  "Crowns": {
+    "icon": "icons/crowns.png",
+    "rarity": "common",
+    "description": "Currency accepted by merchants across Crownvale."
+  },
+  "Waylight": {
+    "icon": "icons/waylight.png",
+    "rarity": "rare",
+    "description": "A wandering light recovered on the shrine trail."
+  },
+  "Veil Rune": {
+    "icon": "icons/veil_rune.png",
+    "rarity": "epic",
+    "description": "An ancient sigil that awakens the Archive seal."
+  },
+  "Roadside Sword": {
+    "icon": "icons/roadside_sword.png",
+    "rarity": "common",
+    "description": "The wayfarer’s starting blade."
+  },
+  "Westmere Ironblade": {
+    "icon": "icons/westmere_ironblade.png",
+    "rarity": "legendary",
+    "description": "Elowen’s reward for restoring the seal. Deals 135% base damage."
+  }
+}

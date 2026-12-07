@@ -1,0 +1,142 @@
+{
+  "shops": {
+    "general": [
+      "Herbs",
+      "Apple",
+      "Mushroom",
+      "Sweet Berry",
+      "Grilled Meat",
+      "Torch",
+      "Rope"
+    ],
+    "forge": [
+      "Iron",
+      "Iron Longsword",
+      "Silver Longsword",
+      "Hone Blade"
+    ],
+    "herbs": [
+      "Healing Potion",
+      "Stamina Potion",
+      "Silverleaf"
+    ],
+    "traveler": [
+      "Glowing Core",
+      "Ancient Gear",
+      "Berry Pie"
+    ]
+  },
+  "items": {
+    "Herbs": {
+      "price": 3
+    },
+    "Apple": {
+      "price": 4
+    },
+    "Mushroom": {
+      "price": 4
+    },
+    "Sweet Berry": {
+      "price": 3
+    },
+    "Wolf Meat": {
+      "price": 7
+    },
+    "Boar Meat": {
+      "price": 9
+    },
+    "Fish": {
+      "price": 6
+    },
+    "Grilled Meat": {
+      "price": 12,
+      "food": true,
+      "stock": 5
+    },
+    "Berry Pie": {
+      "price": 28,
+      "food": true,
+      "stock": 5
+    },
+    "Mushroom Soup": {
+      "price": 13,
+      "food": true,
+      "stock": 5
+    },
+    "Herb Skewer": {
+      "price": 17,
+      "food": true,
+      "stock": 5
+    },
+    "Warden's Stew": {
+      "price": 40,
+      "food": true,
+      "stock": 5
+    },
+    "Torch": {
+      "price": 8,
+      "stock": 5
+    },
+    "Rope": {
+      "price": 6,
+      "stock": 5
+    },
+    "Ancient Gear": {
+      "price": 35,
+      "stock": 5
+    },
+    "Glowing Core": {
+      "price": 65,
+      "stock": 5
+    },
+    "Silverleaf": {
+      "price": 18,
+      "stock": 5
+    },
+    "Iron": {
+      "price": 7,
+      "stock": 5
+    },
+    "Slime Gel": {
+      "price": 6,
+      "stock": 5
+    },
+    "Wolf Fang": {
+      "price": 9,
+      "stock": 5
+    },
+    "Thorny Vine": {
+      "price": 6,
+      "stock": 5
+    },
+    "Tough Hide": {
+      "price": 12,
+      "stock": 5
+    },
+    "Iron Longsword": {
+      "price": 35,
+      "attack": 1.5,
+      "stock": 1
+    },
+    "Silver Longsword": {
+      "price": 75,
+      "attack": 1.85,
+      "stock": 1
+    },
+    "Hone Blade": {
+      "price": 25,
+      "upgrade": 0.1,
+      "stock": 1
+    },
+    "Healing Potion": {
+      "price": 14,
+      "heal": 40,
+      "stock": 6
+    },
+    "Stamina Potion": {
+      "price": 12,
+      "stamina": 0.5,
+      "stock": 6
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{
+  "start": "welcome",
+  "nodes": {
+    "welcome": {
+      "lines": [
+        {
+          "text": "Listen. The hill used to sing beneath our feet.",
+          "gesture": "nod",
+          "emotion": "happy"
+        },
+        {
+          "text": "Three sleeping runes hold the road closed. Will you wake them?",
+          "gesture": "nod",
+          "emotion": "happy",
+          "when": {
+            "stage": 0
+          }
+        },
+        {
+          "text": "The {place:Drowned Archive} lies beyond {place:Hollowroot Wood}.",
+          "gesture": "nod",
+          "emotion": "worried",
+          "when": {
+            "stages": [
+              1,
+              2
+            ]
+          }
+        },
+        {
+          "text": "You brought the light back. I have something for you.",
+          "gesture": "bow",
+          "emotion": "happy",
+          "when": {
+            "stage": 3
+          }
+        },
+        {
+          "text": "The lanterns burn steady again. Walk in their light, traveler.",
+          "gesture": "bow",
+          "emotion": "happy",
+          "when": {
+            "stage": 4
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "I’ll wake the runes.",
+          "icon": "gem",
+          "when": {
+            "stage": 0
+          },
+          "action": "accept",
+          "next": "accepted"
+        },
+        {
+          "label": "Claim the Warden’s reward",
+          "icon": "gem",
+          "when": {
+            "stage": 3
+          },
+          "action": "claim",
+          "next": "reward"
+        },
+        {
+          "label": "Who carved these masks?",
+          "icon": "talk",
+          "next": "local"
+        },
+        {
+          "label": "Where is the gate?",
+          "icon": "gem",
+          "next": "gate"
+        },
+        {
+          "label": "Farewell",
+          "icon": "door",
+          "action": "leave"
+        }
+      ]
+    },
+    "local": {
+      "lines": [
+        {
+          "text": "In {place:Westmere}, we wear carved masks to protect ourselves from the Veil. Our village artisan makes every one by hand.",
+          "gesture": "nod",
+          "emotion": "happy"
+        }
+      ]
+    },
+    "accepted": {
+      "lines": [
+        {
+          "text": "Follow the old road into {place:Hollowroot Wood}. May the lanterns guide you.",
+          "gesture": "bow",
+          "emotion": "happy"
+        }
+      ]
+    },
+    "reward": {
+      "lines": [
+        {
+          "text": "Carry the {item:Westmere Ironblade} with my blessing.",
+          "gesture": "bow",
+          "emotion": "happy"
+        }
+      ]
+    },
+    "gate": {
+      "lines": [
+        {
+          "text": "Cross the little bridge east of my tower. Beyond {place:Hollowroot Wood}, look for the blue stones at the foot of the hill.",
+          "gesture": "wave",
+          "emotion": "happy"
+        }
+      ]
+    }
+  }
+}

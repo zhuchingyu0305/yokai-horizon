@@ -1,0 +1,7 @@
+[
+  {"name":"Grilled Meat","ingredients":{"Wolf Meat":1},"heal":25},
+  {"name":"Herb Skewer","ingredients":{"Boar Meat":1,"Herbs":2},"heal":40},
+  {"name":"Berry Pie","ingredients":{"Sweet Berry":3,"Apple":1},"heal":30,"regenSeconds":60},
+  {"name":"Mushroom Soup","ingredients":{"Mushroom":2,"Herbs":1},"heal":20,"overSeconds":10},
+  {"name":"Warden's Stew","ingredients":{"Wolf Meat":1,"Boar Meat":1,"Herbs":2,"Mushroom":1},"fullHeal":true}
+]

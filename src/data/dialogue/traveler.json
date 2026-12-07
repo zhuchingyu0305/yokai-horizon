@@ -1,0 +1,56 @@
+{
+  "start": "welcome",
+  "nodes": {
+    "welcome": {
+      "lines": [
+        {
+          "text": "You have the dust of a long road on your boots.",
+          "gesture": "nod",
+          "emotion": "happy"
+        },
+        {
+          "text": "The mountain pass has been strangely quiet.",
+          "gesture": "nod",
+          "emotion": "sad"
+        },
+        {
+          "text": "I’ll open the shop again in the morning.",
+          "gesture": "nod",
+          "emotion": "happy",
+          "when": {
+            "shopOpen": false
+          }
+        }
+      ],
+      "choices": [
+        {
+          "label": "Browse your wares",
+          "icon": "coin",
+          "when": {
+            "shopOpen": true
+          },
+          "action": "shop"
+        },
+        {
+          "label": "What lies beyond the pass?",
+          "icon": "talk",
+          "next": "local"
+        },
+        {
+          "label": "Farewell",
+          "icon": "door",
+          "action": "leave"
+        }
+      ]
+    },
+    "local": {
+      "lines": [
+        {
+          "text": "Another inn. Another name. The road keeps the rest.",
+          "gesture": "shrug",
+          "emotion": "happy"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,554 @@
+{
+  "bunny": {
+    "name": "Lucky Wayfarer",
+    "description": "Soft ears wish good luck to everyone on the road.",
+    "category": "cute",
+    "variants": [
+      "pink",
+      "cream",
+      "mint"
+    ],
+    "shape": "rabbit",
+    "face": "happy",
+    "decoration": "lilies",
+    "slots": {
+      "top": "bow",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/bunny.webp"
+  },
+  "cat": {
+    "name": "Wishing Bell",
+    "description": "A little bell calls home the friends a traveler finds.",
+    "category": "cute",
+    "variants": [
+      "cream",
+      "pink",
+      "blue"
+    ],
+    "shape": "cat",
+    "face": "happy",
+    "decoration": "stars",
+    "slots": {
+      "top": "leaves",
+      "side": null,
+      "chin": "bell"
+    },
+    "icon": "assets/masks/cat.webp"
+  },
+  "frog": {
+    "name": "Pond Listener",
+    "description": "The pond keeper hears the first raindrop under a hat of leaves.",
+    "category": "cute",
+    "variants": [
+      "mint",
+      "frog",
+      "cream"
+    ],
+    "shape": "frog",
+    "face": "round",
+    "decoration": "spots",
+    "slots": {
+      "top": "leafHat",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/frog.webp"
+  },
+  "chick": {
+    "name": "First Light",
+    "description": "A chick with a golden forelock greets the dawn.",
+    "category": "cute",
+    "variants": [
+      "warm",
+      "cream",
+      "pink"
+    ],
+    "shape": "chick",
+    "face": "round",
+    "decoration": "dots",
+    "slots": {
+      "top": "plume",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/chick.webp"
+  },
+  "hamster": {
+    "name": "Pocket Harvest",
+    "description": "Round cheeks hide a festival handful of grain.",
+    "category": "cute",
+    "variants": [
+      "pink",
+      "cream",
+      "mint",
+      "blue"
+    ],
+    "shape": "hamster",
+    "face": "wink",
+    "decoration": "hearts",
+    "slots": {
+      "top": null,
+      "side": "flower",
+      "chin": null
+    },
+    "icon": "assets/masks/hamster.webp"
+  },
+  "puppy": {
+    "name": "Little Rambler",
+    "description": "One floppy ear always points the way home.",
+    "category": "cute",
+    "variants": [
+      "cream",
+      "brown",
+      "warm"
+    ],
+    "shape": "puppy",
+    "face": "happy",
+    "decoration": "dots",
+    "slots": {
+      "top": null,
+      "side": "clip",
+      "chin": "scarf"
+    },
+    "icon": "assets/masks/puppy.webp"
+  },
+  "bird": {
+    "name": "Blue Postbird",
+    "description": "A periwinkle courier carries wishes over the rooftops.",
+    "category": "cute",
+    "variants": [
+      "blue",
+      "mint",
+      "cream"
+    ],
+    "shape": "sparrow",
+    "face": "round",
+    "decoration": "stars",
+    "slots": {
+      "top": "plume",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/bird.webp"
+  },
+  "squirrel": {
+    "name": "Hazel Forager",
+    "description": "Oak leaves mark the woodcutters who tend the forest edge.",
+    "category": "folk",
+    "variants": [
+      "brown",
+      "warm",
+      "cream"
+    ],
+    "shape": "squirrel",
+    "face": "calm",
+    "decoration": "vines",
+    "slots": {
+      "top": null,
+      "side": "leaves",
+      "chin": "acorn"
+    },
+    "icon": "assets/masks/squirrel.webp"
+  },
+  "boar": {
+    "name": "Briar Rooter",
+    "description": "Two ivory tusks point toward the richest soil.",
+    "category": "folk",
+    "variants": [
+      "wood",
+      "brown",
+      "burgundy"
+    ],
+    "shape": "boar",
+    "face": "calm",
+    "decoration": "grain",
+    "slots": {
+      "top": null,
+      "side": null,
+      "chin": "beads"
+    },
+    "icon": "assets/masks/boar.webp"
+  },
+  "owl": {
+    "name": "Elderflower Owl",
+    "description": "Brass spectacles help the herbalist sort the smallest seeds.",
+    "category": "folk",
+    "variants": [
+      "mint",
+      "frog",
+      "ivory"
+    ],
+    "shape": "owl",
+    "face": "sleepy",
+    "decoration": "feathers",
+    "slots": {
+      "top": null,
+      "side": "flower",
+      "chin": null
+    },
+    "icon": "assets/masks/owl.webp"
+  },
+  "ox": {
+    "name": "Furrow Keeper",
+    "description": "Broad horns carry the blessing of the first furrow.",
+    "category": "folk",
+    "variants": [
+      "brown",
+      "wood",
+      "cream"
+    ],
+    "shape": "ox",
+    "face": "calm",
+    "decoration": "grain",
+    "slots": {
+      "top": null,
+      "side": null,
+      "chin": "cord"
+    },
+    "icon": "assets/masks/ox.webp"
+  },
+  "mushroom": {
+    "name": "Shaded Morel",
+    "description": "A speckled woodland cap shelters a patient forager.",
+    "category": "folk",
+    "variants": [
+      "warm",
+      "brown",
+      "mint"
+    ],
+    "shape": "mushroom",
+    "face": "sleepy",
+    "decoration": "dots",
+    "slots": {
+      "top": "cap",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/mushroom.webp"
+  },
+  "wheat": {
+    "name": "Miller’s Sun",
+    "description": "Wheat fans frame the face of the village miller.",
+    "category": "folk",
+    "variants": [
+      "warm",
+      "cream",
+      "brown"
+    ],
+    "shape": "wheat",
+    "face": "calm",
+    "decoration": "sun",
+    "slots": {
+      "top": "wheat",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/wheat.webp"
+  },
+  "fish": {
+    "name": "Reedwater Carp",
+    "description": "River scales recall the turns of a fisherman's home stream.",
+    "category": "folk",
+    "variants": [
+      "teal",
+      "mint",
+      "silver"
+    ],
+    "shape": "fish",
+    "face": "calm",
+    "decoration": "waves",
+    "slots": {
+      "top": null,
+      "side": "fin",
+      "chin": "beads"
+    },
+    "icon": "assets/masks/fish.webp"
+  },
+  "fox": {
+    "name": "Market Fox",
+    "description": "A lucky coin swings beneath the merchant's amber cheeks.",
+    "category": "folk",
+    "variants": [
+      "cream",
+      "warm",
+      "pink"
+    ],
+    "shape": "fox",
+    "face": "wink",
+    "decoration": "coins",
+    "slots": {
+      "top": null,
+      "side": "leaves",
+      "chin": "coin"
+    },
+    "icon": "assets/masks/fox.webp"
+  },
+  "sheep": {
+    "name": "Spindle Lamb",
+    "description": "Curled horns shelter a cap of soft ivory wool.",
+    "category": "folk",
+    "variants": [
+      "cream",
+      "ivory",
+      "mint"
+    ],
+    "shape": "sheep",
+    "face": "calm",
+    "decoration": "grain",
+    "slots": {
+      "top": "wool",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/sheep.webp"
+  },
+  "deer": {
+    "name": "Warden of the Grove",
+    "description": "Tender leaves grow from antlers above the warden's blue waystone.",
+    "category": "noble",
+    "variants": [
+      "ivory",
+      "cream",
+      "mint"
+    ],
+    "shape": "deer",
+    "face": "serene",
+    "decoration": "filigree",
+    "slots": {
+      "top": "antlers",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/deer.webp"
+  },
+  "swan": {
+    "name": "Lake Duchess",
+    "description": "Folded wings and fine gold curls catch the light at supper.",
+    "category": "noble",
+    "variants": [
+      "ivory",
+      "cream",
+      "blue"
+    ],
+    "shape": "swan",
+    "face": "serene",
+    "decoration": "feathers",
+    "slots": {
+      "top": "diadem",
+      "side": "plume",
+      "chin": null
+    },
+    "icon": "assets/masks/swan.webp"
+  },
+  "hare": {
+    "name": "Moonlit Court",
+    "description": "Long ivory ears frame the elder's crescent seal.",
+    "category": "noble",
+    "variants": [
+      "ivory",
+      "blue",
+      "mint"
+    ],
+    "shape": "rabbit",
+    "face": "serene",
+    "decoration": "moon",
+    "slots": {
+      "top": "diadem",
+      "side": null,
+      "chin": "pearl"
+    },
+    "icon": "assets/masks/hare.webp"
+  },
+  "iris": {
+    "name": "Iris Alchemist",
+    "description": "Petals cup the gem that measures the morning dew.",
+    "category": "noble",
+    "variants": [
+      "blue",
+      "ivory",
+      "mint"
+    ],
+    "shape": "iris",
+    "face": "serene",
+    "decoration": "vines",
+    "slots": {
+      "top": "petals",
+      "side": null,
+      "chin": "crystal"
+    },
+    "icon": "assets/masks/iris.webp"
+  },
+  "peacock": {
+    "name": "Evening Host",
+    "description": "A gilded fan welcomes guests to the lantern inn.",
+    "category": "noble",
+    "variants": [
+      "teal",
+      "blue",
+      "ivory"
+    ],
+    "shape": "peacock",
+    "face": "serene",
+    "decoration": "filigree",
+    "slots": {
+      "top": "fan",
+      "side": null,
+      "chin": "pearl"
+    },
+    "icon": "assets/masks/peacock.webp"
+  },
+  "sun": {
+    "name": "Summer Regent",
+    "description": "A corona of hammered gold honors the longest day.",
+    "category": "noble",
+    "variants": [
+      "warm",
+      "ivory",
+      "cream"
+    ],
+    "shape": "sun",
+    "face": "serene",
+    "decoration": "sun",
+    "slots": {
+      "top": "rays",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/sun.webp"
+  },
+  "watchcat": {
+    "name": "Westmere Watch",
+    "description": "The gold crest tells travelers where to find a guard.",
+    "category": "craft",
+    "variants": [
+      "silver",
+      "navy",
+      "ivory"
+    ],
+    "shape": "cat",
+    "face": "stern",
+    "decoration": "rivets",
+    "slots": {
+      "top": "crest",
+      "side": null,
+      "chin": null
+    },
+    "icon": "assets/masks/watchcat.webp"
+  },
+  "bear": {
+    "name": "Ember Bear",
+    "description": "Soot darkens the smith's cheeks beside a tiny gold hammer.",
+    "category": "craft",
+    "variants": [
+      "brown",
+      "wood",
+      "silver"
+    ],
+    "shape": "bear",
+    "face": "stern",
+    "decoration": "soot",
+    "slots": {
+      "top": null,
+      "side": null,
+      "chin": "hammer"
+    },
+    "icon": "assets/masks/bear.webp"
+  },
+  "ram": {
+    "name": "Mason’s Measure",
+    "description": "Curled ram horns echo a mason's carved capitals.",
+    "category": "craft",
+    "variants": [
+      "silver",
+      "wood",
+      "brown"
+    ],
+    "shape": "ram",
+    "face": "stern",
+    "decoration": "rivets",
+    "slots": {
+      "top": "horns",
+      "side": null,
+      "chin": "cord"
+    },
+    "icon": "assets/masks/ram.webp"
+  },
+  "badger": {
+    "name": "Kiln Master",
+    "description": "Pale kiln stripes mark the guild of potters and bricklayers.",
+    "category": "craft",
+    "variants": [
+      "wood",
+      "silver",
+      "brown"
+    ],
+    "shape": "badger",
+    "face": "stern",
+    "decoration": "stripes",
+    "slots": {
+      "top": null,
+      "side": "clip",
+      "chin": null
+    },
+    "icon": "assets/masks/badger.webp"
+  },
+  "raven": {
+    "name": "Passage Raven",
+    "description": "Runes along a night-blue beak open the mountain road.",
+    "category": "veil",
+    "variants": [
+      "navy",
+      "teal",
+      "burgundy"
+    ],
+    "shape": "raven",
+    "face": "blank",
+    "decoration": "runes",
+    "slots": {
+      "top": "hood",
+      "side": "plume",
+      "chin": null
+    },
+    "icon": "assets/masks/raven.webp"
+  },
+  "moth": {
+    "name": "Archive Moth",
+    "description": "Dusty wings carry the script of the Drowned Archive.",
+    "category": "veil",
+    "variants": [
+      "teal",
+      "navy",
+      "burgundy"
+    ],
+    "shape": "moth",
+    "face": "blank",
+    "decoration": "runes",
+    "slots": {
+      "top": "antennae",
+      "side": "veil",
+      "chin": null
+    },
+    "icon": "assets/masks/moth.webp"
+  },
+  "vixen": {
+    "name": "Dusk Pilgrim",
+    "description": "A narrow fox smile keeps the pilgrim's name secret.",
+    "category": "veil",
+    "variants": [
+      "burgundy",
+      "navy",
+      "teal"
+    ],
+    "shape": "fox",
+    "face": "blank",
+    "decoration": "moon",
+    "slots": {
+      "top": "hood",
+      "side": null,
+      "chin": "crystal"
+    },
+    "icon": "assets/masks/vixen.webp"
+  }
+}

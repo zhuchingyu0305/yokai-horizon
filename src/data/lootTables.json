@@ -1,0 +1,7 @@
+{
+  "wolf":[["Wolf Meat",0.8,1,2,"common"],["Wolf Fang",0.4,1,1,"uncommon"],["Thorny Vine",0.3,1,1,"uncommon"],["Crowns",1,3,8,"common"]],
+  "slime":[["Slime Gel",0.9,1,2,"common"],["Sweet Berry",0.4,1,2,"common"]],
+  "boar":[["Boar Meat",0.8,1,2,"common"],["Tough Hide",0.5,1,1,"uncommon"]],
+  "guardian":[["Ancient Gear",1,1,2,"rare"],["Glowing Core",0.22,1,1,"epic"],["Crowns",1,14,14,"common"]],
+  "bandit":[["Crowns",1,8,8,"common"],["Iron",0.5,1,2,"uncommon"]]
+}
