@@ -137,5 +137,6 @@ for name in ['idleA','idleB','idleF']: upright_idle(clips[name])
 config = json.loads(subprocess.check_output(['node','--disable-warning=MODULE_TYPELESS_PACKAGE_JSON','--input-type=module','-e',
     "import {animationConfig as c} from './src/data/animationConfig.js';console.log(JSON.stringify(c))"]))
 for name,gait in config['gaits'].items():
-    fit_contacts(clips[gait['clip']],bind,gait,config['hipBob'][name])
+    fit_contacts(clips['walkA' if name=='walk' else name],bind,gait,config['hipBob'][name])
 Path('src/data/motion/locomotion.json').write_text(json.dumps(clips,separators=(',',':'))+'\n')
+subprocess.run(['node','scripts/fit_relaxed_walk.mjs'],check=True)

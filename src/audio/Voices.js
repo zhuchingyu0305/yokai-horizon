@@ -1,3 +1,4 @@
+import {assets} from '../core/assets.js';
 // Resonant tones supply the body of a sound; filtered noise supplies contact and air.
 export class Voices{
   constructor(ctx){
@@ -11,9 +12,7 @@ export class Voices{
     const load=async()=>{
       for(const codec of ['ogg','mp3']){
         try{
-          const r=await fetch(import.meta.env.BASE_URL+'audio/ambience/'+name+'.'+codec);
-          if(!r.ok)continue;
-          const buffer=await this.ctx.decodeAudioData(await r.arrayBuffer());
+          const buffer=await this.ctx.decodeAudioData(await assets.bytes(import.meta.env.BASE_URL+'audio/ambience/'+name+'.'+codec));
           const source=this.ctx.createBufferSource();source.buffer=buffer;source.loop=true;
           source.connect(gain);source.start(0,Math.random()*buffer.duration);return;
         }catch{/* Try the other encoding. The underlying wind and water beds stay active. */}
@@ -23,8 +22,7 @@ export class Voices{
   }
   sample(name,bus,volume,rate=1){
     if(!this.samples.has(name)){
-      this.samples.set(name,fetch(import.meta.env.BASE_URL+'audio/foley/'+name+'.wav')
-        .then(r=>{if(!r.ok)throw Error('Missing foley');return r.arrayBuffer()})
+      this.samples.set(name,assets.bytes(import.meta.env.BASE_URL+'audio/foley/'+name+'.wav')
         .then(data=>this.ctx.decodeAudioData(data))
         .catch(()=>{this.samples.delete(name);return null}));
     }

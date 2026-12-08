@@ -1,3 +1,4 @@
+import {depthAt} from '../terrain/waterBodies.js';
 import * as THREE from 'three';
 import { createEnemy } from '../actors/createCharacter.js';
 
@@ -19,10 +20,22 @@ export class CombatSystem {
       root.userData.cooldown = .65 + Math.random() * .6;
       root.userData.windup = 0;
       root.userData.alert = false;
+      root.userData.home = { x: definition.x, z: definition.z };
       root.userData.dead = false;
       root.visible=!definition.night;scene.add(root);collision.body(root,.33,['wolf','boar','slime'].includes(definition.kind)?1.05:1.7);
       return root;
     });
+  }
+
+  disengage(enemy) {
+    const data = enemy.userData;
+    data.alert = false; data.returning = true; data.windup = 0; data.cooldown = 1;
+    enemy.scale.setScalar(1);
+  }
+
+  // Called when the player falls: every living enemy forgets them and heads home.
+  resetAggro() {
+    for (const enemy of this.enemies) if (!enemy.userData.dead) this.disengage(enemy);
   }
 
   update(dt, player, attackTime, heavy) {
@@ -36,6 +49,7 @@ export class CombatSystem {
     for (const enemy of this.enemies) {
       const data = enemy.userData;
       const definition = data.definition;
+      if(Math.max(Math.abs(enemy.position.x-p.x),Math.abs(enemy.position.z-p.z))>220){data.alert=false;continue}
       if(definition.night&&!data.dead){enemy.visible=!!this.night;if(!enemy.visible){data.alert=false;data.windup=0;data.cooldown=1;continue}}
       if(data.dead){
         if(enemy.parent){data.dying-=dt;data.animate?.('death',dt,player);for(const mat of data.fadeMaterials)mat.opacity=Math.max(0,data.dying/.7);if(data.dying<=0){this.scene.remove(enemy);data.fadeMaterials.forEach(m=>m.dispose())}}
@@ -48,20 +62,27 @@ export class CombatSystem {
       const withinReach=Math.abs(p.y-enemy.position.y)<1.75;
       const support=this.collision.floor(enemy.position,.3);if(support)enemy.position.y=Math.max(support.point.y,enemy.position.y-dt*8);
       const strikeRange = definition.kind === 'wolf' ? 1.35 : 1.75;
-      if (distance < definition.aggro) data.alert = true;
+      // Leash: give up when dragged too far from home or when the player outruns it, then walk back and recover.
+      const homeDx=data.home.x-enemy.position.x, homeDz=data.home.z-enemy.position.z, homeDistance=Math.hypot(homeDx,homeDz);
+      const leash=Math.max(14,definition.aggro*1.8);
+      if(data.alert&&(homeDistance>leash||distance>definition.aggro*2.2))this.disengage(enemy);
+      if(data.returning&&homeDistance<1){data.returning=false;data.health=definition.health;}
+      if (!data.returning && distance < definition.aggro) data.alert = true;
 
       const chasing=data.alert&&distance>strikeRange*.9;
-      const wanted=chasing?definition.speed:0;
-      data.vx=THREE.MathUtils.damp(data.vx||0,dx/(distance||1)*wanted,10,dt);
-      data.vz=THREE.MathUtils.damp(data.vz||0,dz/(distance||1)*wanted,10,dt);
+      const tx=data.returning?homeDx:dx, tz=data.returning?homeDz:dz, td=data.returning?homeDistance:distance;
+      const wanted=chasing?definition.speed:data.returning?definition.speed*1.3:0;
+      data.vx=THREE.MathUtils.damp(data.vx||0,tx/(td||1)*wanted,10,dt);
+      data.vz=THREE.MathUtils.damp(data.vz||0,tz/(td||1)*wanted,10,dt);
       if(Math.hypot(data.vx,data.vz)>.025){
-        this.collision.move(enemy,data.vx*dt,data.vz*dt,dt);
-        const angle=Math.atan2(dx,dz)-enemy.rotation.y;data.turnIntent=Math.atan2(Math.sin(angle),Math.cos(angle));
+        if(depthAt(enemy.position.x+data.vx*dt,enemy.position.z+data.vz*dt)<1.1||this.collision.floor(enemy.position,.3)?.point.y>0)
+          this.collision.move(enemy,data.vx*dt,data.vz*dt,dt);
+        const angle=Math.atan2(tx,tz)-enemy.rotation.y;data.turnIntent=Math.atan2(Math.sin(angle),Math.cos(angle));
         enemy.rotation.y+=data.turnIntent*(1-Math.exp(-8*dt));
       }
 
       data.hurt=Math.max(0,(data.hurt||0)-dt);
-      data.animate?.(data.hurt?'hurt':data.windup>0?'combo1':data.alert&&distance>strikeRange?'run':'idle',dt,player);
+      data.animate?.(data.hurt?'hurt':data.windup>0?'combo1':(data.alert&&distance>strikeRange)||data.returning?'run':'idle',dt,player);
       data.cooldown -= dt;
       if (withinReach && data.alert && distance <= strikeRange && data.windup <= 0 && data.cooldown <= 0) {
         data.windup = definition.kind === 'wolf' ? .38 : .58;
@@ -96,7 +117,7 @@ export class CombatSystem {
       data.health-=damage;data.hurt=.26;
       this.collision.move(enemy,toEnemy.x*(heavy?.62:.26),toEnemy.z*(heavy?.62:.26),dt);
       this.onImpact?.(enemy,damage,heavy);
-      this.ui.enemyHealth(data.health, definition.health);
+      this.ui.enemyHealth(data.health, definition.health, definition.name);
       this.ui.toast(data.health <= 0
         ? `${definition.name} defeated`
         : `${heavy ? 'Heavy' : 'Sword'} strike · ${definition.name}`);

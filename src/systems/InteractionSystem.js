@@ -14,7 +14,7 @@ export class InteractionSystem{
       const q=item.position,dx=q.x-p.x,dz=q.z-p.z,dy=(q.y??p.y)-p.y;
       const distance=Math.hypot(dx,dz,dy);if(!this.inRange(item))continue;
       const facingScore=(dx*Math.sin(facing)+dz*Math.cos(facing))/(Math.hypot(dx,dz)||1);
-      candidates.push({item,score:distance-.65*facingScore});
+      candidates.push({item,score:distance-.65*facingScore-(item.priority?.()||0)});
     }
     const old=this.options;
     this.options=candidates.sort((a,b)=>a.score-b.score).map(c=>c.item);

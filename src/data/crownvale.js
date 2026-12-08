@@ -1,7 +1,7 @@
 import {archiveObjectives} from './questGuidance.js';
 export const crownvale = {
   id: 'crownvale-westmere-slice', name: 'Crownvale · Westmere Reach',
-  bounds: { minX: -225, maxX: 225, minZ: -225, maxZ: 225 }, playerStart: { x: 8, z: 26 },
+  bounds: { minX: -750, maxX: 750, minZ: -750, maxZ: 750 }, playerStart: { x: 8, z: 26 },
   landmarks: [
     { id: 'westmere', name: 'Westmere Village', kind: 'settlement', x: 0, z: 0 },
     { id: 'greenwake', name: 'Greenwake Fields', kind: 'field', x: 18, z: 5 },
@@ -28,6 +28,6 @@ export const crownvale = {
       'The seal sings again. Carry word along the lantern road to the warden who first entrusted you with its secret.',
       'Light has returned to the Archive. At her post in Westmere, Elowen keeps watch over a quieter road.'
     ],
-    hints:['Find Elowen at her post in Westmere.','Follow the old road through Hollowroot Wood.','Open the archive gate, then align the runes from left to right.','Speak to Elowen in Westmere to receive your reward.'],
+    hints:['Find Elowen at her post in Westmere.','Take the lane behind the inn north-west and follow the old stones.','Open the archive gate, then align the runes from left to right.','Speak to Elowen in Westmere to receive your reward.'],
     id: 'road-to-the-archive', title: 'The Road Beneath the Hill', objectives:archiveObjectives, steps: ['Speak with Warden Elowen', 'Reach the Drowned Archive', 'Restore the Veil seal', 'Return to Elowen'], reward: { crowns: 30, materials: 2, weapon: 'Westmere Ironblade' } },
 };

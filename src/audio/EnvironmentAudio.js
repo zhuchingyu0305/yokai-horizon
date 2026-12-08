@@ -18,6 +18,9 @@ export class EnvironmentAudio{
     this.wind=voices.bed(this.room,620);
     this.leaves=voices.bed(this.room,1700,'bandpass');
     this.rain=voices.bed(this.room,2700);
+    // Title screen: gentle wind, quiet birds and distant wind chimes under the title music.
+    this.titleRoom=this.ctx.createGain();this.titleRoom.gain.value=0;this.titleRoom.connect(buses.ambient);
+    this.titleWind=voices.bed(this.titleRoom,520);
     const emitter=(parent,x,y,z,bus,radius)=>{
       const a=new PositionalAudio(listener);
       // Three normally connects every emitter straight to the listener. Route it through its category fader.
@@ -40,11 +43,23 @@ export class EnvironmentAudio{
     if(this.next[name]===undefined){this.next[name]=t+range(.3,min);return false}
     if(t<this.next[name])return false;this.next[name]=t+range(min,max);return true;
   }
+  titleAmbience(t){
+    const set=(gain,n)=>gain.setTargetAtTime(n,t,.6);
+    set(this.titleWind,.05*(1+.35*Math.sin(t*.23)+.2*Math.sin(t*.61)));
+    this.titleBirds??=this.v.fieldLoop('birds',this.titleRoom);set(this.titleBirds,.2);
+    if(this.due('titleChime',t,6,14)){
+      const notes=[1568,1760,2093,2349,2637],count=3+Math.floor(Math.random()*3);
+      for(let i=0;i<count;i++){const hz=notes[Math.floor(Math.random()*notes.length)],delay=i*range(.12,.4),level=range(.004,.008);
+        this.v.tone(this.titleRoom,hz,2.5,level,{delay,attack:.006});this.v.tone(this.titleRoom,hz*2.76,1.1,level*.25,{delay,attack:.004})}
+    }
+  }
   update(state,p){
     const {night,area,title,interior,dialogue,rain}=state,t=this.ctx.currentTime,v=this.v;
     const set=(gain,n)=>gain.setTargetAtTime(n,t,.45);
     set(this.room.gain,title?0:interior?.22:1);set(this.speech.gain,title?0:dialogue?.18:interior?.4:1);
-    if(title)return;
+    set(this.titleRoom.gain,title?1:0);
+    if(title){this.titleAmbience(t);return}
+    if(this.titleBirds)set(this.titleBirds,0);
     if(!night&&!this.birds)this.birds=v.fieldLoop('birds',this.room);
     if(this.birds)set(this.birds,night?0:area==='archive'?.14:area==='westmere'?.25:.56);
     if(!this.riverRecording&&Math.abs(riverX(p.z)-p.x)<26)this.riverRecording=v.fieldLoop('river',this.river.input);

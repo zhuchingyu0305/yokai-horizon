@@ -1,4 +1,5 @@
 import {lanes,lots,plaza,inLot,streetWidth} from '../data/westmere.js';
+import {coreHalf,outerHeight} from './frontiers.js';
 import * as T from 'three';
 import {paint,haze} from '../shaders/palette.js';
 
@@ -36,6 +37,7 @@ function naturalHeight(x,z){
 // Level each existing parcel under its foundation and feather its verge into the terrain.
 const pads=lots.map(b=>({...b,level:naturalHeight(b.x,b.z)}));
 export function height(x,z){
+  if(Math.max(Math.abs(x),Math.abs(z))>coreHalf)return outerHeight(x,z,naturalHeight);
   const land=naturalHeight(x,z);
   if(x< -35||x>21||z< -25||z>40)return land;
   for(const b of pads){
@@ -53,7 +55,7 @@ export function floorHeight(x,z){
 export function terrain(scene){
   const g=new T.PlaneGeometry(500,500,320,320);g.rotateX(-Math.PI/2);
   const p=g.attributes.position,colors=[],c=new T.Color();
-  const palette=['#80b65b','#c1c771','#d6ac79','#b2a489','#eee0a8','#e8f3f5'].map(v=>new T.Color(v));
+  const palette=['#5d8a3a','#93a052','#a08767','#8c8473','#cdbf92','#e8f0f2'].map(v=>new T.Color(v));
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i),y=height(x,z),w=waterDistance(x,z);
     p.setY(i,y);
@@ -68,9 +70,18 @@ export function terrain(scene){
   mat.onBeforeCompile=shader=>{
     haze(shader);
     shader.vertexShader='varying vec3 terrainPoint;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nterrainPoint=position;');
-    shader.fragmentShader='varying vec3 terrainPoint;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      float brush=sin(terrainPoint.x*7.+terrainPoint.z*3.+sin(terrainPoint.z*2.4))*sin(terrainPoint.z*5.6);
-      diffuseColor.rgb*=1.+.045*brush*(1.-smoothstep(.25,1.,fwidth(terrainPoint.x)*7.));`);
+    // Meadow breakup: lush and sun-dried patches, scattered bare soil and fine grass-blade speckle.
+    shader.fragmentShader='varying vec3 terrainPoint;\n'+shader.fragmentShader.replace('#include <alphamap_fragment>',`#include <alphamap_fragment>
+      float greenness=clamp((diffuseColor.g-max(diffuseColor.r,diffuseColor.b))*6.,0.,1.);
+      float patches=grainNoise(terrainPoint*.045)*.6+grainNoise(terrainPoint*.16)*.4;
+      vec3 lush=vec3(.26,.38,.15),dry=vec3(.55,.53,.29),soil=vec3(.36,.29,.2);
+      vec3 meadow=mix(lush,dry,smoothstep(.42,.75,patches));
+      meadow=mix(meadow,soil,smoothstep(.78,.92,grainNoise(terrainPoint*.6+7.))*.55);
+      float blades=grainNoise(terrainPoint*vec3(9.,1.,9.))*.6+grainNoise(terrainPoint*vec3(23.,1.,23.))*.4;
+      float bladeFade=1.-smoothstep(.2,1.,length(fwidth(terrainPoint.xz))*10.);
+      meadow*=mix(1.,.78+.42*blades,bladeFade);
+      diffuseColor.rgb=mix(diffuseColor.rgb,meadow*1.15,greenness*.7);
+      float trail=1.-greenness;diffuseColor.rgb*=mix(1.,.85+.3*surfaceGrain,trail*.6);`);
   };
   const ground=new T.Mesh(g,mat);ground.receiveShadow=true;scene.add(ground);return ground;
 }

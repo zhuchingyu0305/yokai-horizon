@@ -1,0 +1,20 @@
+{
+  "tips": [
+    "Hold Alt to show the cursor.",
+    "Press V to see the path to your quest.",
+    "Cook meals at a cooking pot, then eat them to restore HP.",
+    "Press 1–4 to eat the food on your quick slots.",
+    "Press M to open the map, L for the quest log.",
+    "Hold Shift to sprint. Press Q to dash out of danger.",
+    "E swings your sword, R lands a heavy blow.",
+    "Open your glider by pressing Space while falling from a height.",
+    "Rent a bed at the Westmere Inn to rest until morning."
+  ],
+  "lore": [
+    "All masks in Westmere are handmade by the village artisan.",
+    "The Old King's Road once connected every town in Crownvale.",
+    "No one has returned from the Drowned Archive… yet.",
+    "Westmere's villagers wear carved masks to keep the Veil at bay.",
+    "Hollowroot Clearing lies beneath an old briar canopy."
+  ]
+}

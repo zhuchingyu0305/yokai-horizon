@@ -4,7 +4,7 @@ import * as T from 'three';
 import {ledgeConfig} from '../data/traversal.js';
 const traversalClips={stepUp:ledgeConfig.vaultDuration,ledgeMantle:ledgeConfig.mantleDuration,
   ledgeCatch:ledgeConfig.catchDuration,ledgeHang:1.6,ledgePull:ledgeConfig.pullDuration};
-const durations={...traversalClips,idle:2.8,...Object.fromEntries(Object.entries(animationConfig.gaits).map(([name,gait])=>[name,gait.cycle])),jump:.42,fall:.7,land:.26,combo1:.4,combo2:.4,combo3:.4,heavy:.68,dash:.24,climb:.8,climbIdle:2,climbUp:.9,climbDown:1.1,climbLeft:1,climbRight:1,climbJump:.3,mantle:.34,release:.35,glide:1.5,interact:.6,hurt:.32,death:.68,talk:1.15,hammer:.8,sweep:1.6,read:2.1,stretch:2.6,sit:2.4};
+const durations={...traversalClips,swimEnter:.4,swimExit:.28,swimIdle:2,swimForward:1.5,swimFast:1,climbCatch:.18,climbTired:1.6,climbDiagonal:1,idle:2.8,...Object.fromEntries(Object.entries(animationConfig.gaits).map(([name,gait])=>[name,gait.cycle])),jump:.42,fall:.7,land:.26,combo1:.4,combo2:.4,combo3:.4,heavy:.68,dash:.24,climb:.8,climbIdle:2,climbUp:.9,climbDown:1.1,climbLeft:1,climbRight:1,climbJump:.3,mantle:.34,release:.35,glide:1.5,interact:.6,hurt:.32,death:.68,talk:1.15,hammer:.8,sweep:1.6,read:2.1,stretch:2.6,sit:2.4};
 const speeds={walk:.48,jog:.65,run:.78,sprint:1.06,climb:.65};
 function angles(state,bone,t,wolf){
   const wave=Math.sin(t*Math.PI*2),pulse=Math.sin(t*Math.PI),stride=speeds[state]||0;
@@ -15,6 +15,17 @@ function angles(state,bone,t,wolf){
     return [stride*wave*(['foreL','hindR'].includes(bone)?1:-1),0,0];
   }
   const left=bone.startsWith('left'),side=left?1:-1;
+  if(state.startsWith('swim')){
+    const fast=state==='swimFast',travel=fast||state==='swimForward',beat=fast?side*wave:wave;
+    const tilt=travel?.92:state==='swimEnter'?.38*t:state==='swimExit'?.38*(1-t):.12;
+    if(bone==='hips')return [tilt,0,fast?.13*wave:0];
+    if(bone==='head')return [-tilt*.72,fast?.16*wave:0,0];
+    if(bone.endsWith('UpperArm'))return [travel?-1.3+.9*beat:-.5+.24*wave,side*(.25+.19*beat),-side*(.70+.55*beat)];
+    if(bone.endsWith('LowerArm'))return [-.42-.34*beat,0,0];
+    if(bone.endsWith('UpperLeg'))return [-.16+(fast?.3*beat:-.35*pulse),0,side*(fast?.04:.19*pulse)];
+    if(bone.endsWith('LowerLeg'))return [.3+(fast?.2*beat:.58*pulse),0,0];
+    return [0,0,0];
+  }
   if(state in traversalClips){
     const hanging=state==='ledgeHang'||state==='ledgeCatch';
     const vault=state==='stepUp';
@@ -27,7 +38,7 @@ function angles(state,bone,t,wolf){
     return [0,0,0];
   }
   if(state.startsWith('climb')||state==='mantle'||state==='release'){
-    const reach=state==='climbIdle'?.05:state==='climbDown'?-.32:.36;
+    const reach=state==='climbIdle'?.05:state==='climbDown'?-.32:state==='climbCatch'?.02:state==='climbTired'?.23:.36;
     const lateral=state==='climbLeft'?-.27:state==='climbRight'?.27:0;
     if(bone.endsWith('UpperArm'))return [-1.55+side*reach*wave-(state==='climbJump'?.55:0),lateral,-side*.75];
     if(bone.endsWith('LowerArm'))return [-.48-(state==='mantle'?.8*pulse:0),0,0];

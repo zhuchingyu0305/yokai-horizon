@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c4a63"/><stop offset=".45" stop-color="#c98a6a"/><stop offset=".62" stop-color="#f2c48a"/><stop offset="1" stop-color="#f6d9a6"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="1080" cy="470" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff3d2"/><stop offset=".08" stop-color="#ffe2a8" stop-opacity=".95"/><stop offset=".35" stop-color="#f7b874" stop-opacity=".35"/><stop offset="1" stop-color="#f0a060" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lake" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9b884"/><stop offset=".35" stop-color="#7f8f92"/><stop offset="1" stop-color="#2d4a52"/>
+    </linearGradient>
+    <filter id="paint" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".012 .03" numOctaves="3" seed="7" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="14"/>
+    </filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 .5  0 0 0 0 .45  0 0 0 0 .4  0 0 0 .09 0"/></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <g filter="url(#paint)" opacity=".55" fill="#fbe1bd">
+    <ellipse cx="420" cy="210" rx="260" ry="26"/><ellipse cx="640" cy="250" rx="200" ry="18"/><ellipse cx="1290" cy="190" rx="240" ry="22"/><ellipse cx="1060" cy="300" rx="180" ry="14"/>
+  </g>
+  <rect width="1600" height="900" fill="url(#sun)"/>
+  <g filter="url(#paint)">
+    <path d="M0 520 L140 400 L260 450 L420 300 L560 420 L700 360 L860 470 L1000 380 L1180 450 L1320 330 L1460 420 L1600 380 L1600 600 L0 600Z" fill="#8a8aa0" opacity=".55"/>
+    <path d="M0 560 L180 470 L330 520 L520 430 L700 510 L900 470 L1080 530 L1280 460 L1450 520 L1600 480 L1600 640 L0 640Z" fill="#6f7a78" opacity=".75"/>
+    <path d="M0 610 C200 560 380 580 560 600 C760 620 900 560 1100 585 C1300 610 1450 570 1600 590 L1600 700 L0 700Z" fill="#55704a"/>
+    <path d="M0 640 C240 615 520 630 760 650 L760 900 L0 900Z" fill="#3f5c37"/>
+    <path d="M520 655 C700 640 980 635 1240 650 C1400 660 1520 680 1600 690 L1600 900 L520 900Z" fill="url(#lake)"/>
+    <path d="M0 700 C160 690 330 720 470 760 C560 790 600 840 640 900 L0 900Z" fill="#2f4a2c"/>
+    <path d="M1250 690 C1380 700 1500 720 1600 760 L1600 900 L1340 900 C1320 820 1290 760 1250 690Z" fill="#2c452b"/>
+  </g>
+  <g fill="#f7d8a0" opacity=".55" filter="url(#paint)">
+    <ellipse cx="1080" cy="680" rx="160" ry="6"/><ellipse cx="1060" cy="715" rx="110" ry="5"/><ellipse cx="1100" cy="750" rx="70" ry="4"/>
+  </g>
+  <g fill="#1f3322" filter="url(#paint)">
+    <path d="M180 700 l30 -110 l30 110z"/><path d="M230 710 l38 -150 l38 150z"/><path d="M90 720 l26 -90 l26 90z"/>
+    <circle cx="1400" cy="650" r="48"/><circle cx="1450" cy="640" r="36"/><rect x="1395" y="660" width="10" height="70"/>
+  </g>
+  <g fill="#2a2420" filter="url(#paint)" opacity=".9">
+    <path d="M330 690 l55 -40 l55 40 v38 h-110z"/><path d="M450 700 l45 -34 l45 34 v32 h-90z"/>
+  </g>
+  <g fill="#ffcf7a"><rect x="355" y="700" width="8" height="9"/><rect x="398" y="700" width="8" height="9"/><rect x="480" y="710" width="7" height="8"/></g>
+  <rect width="1600" height="900" filter="url(#grain)"/>
+</svg>

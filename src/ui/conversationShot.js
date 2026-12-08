@@ -9,12 +9,12 @@ export class ConversationShot{
     this.yaw=Math.atan2(facing.x,facing.z);
     const right=new T.Vector3(facing.z,0,-facing.x),center=npc.position.clone();
     center.y+=1.5*npc.scale.y;
-    const distance=T.MathUtils.clamp(player.root.position.distanceTo(npc.position)+.38,1.65,3.15);
-    this.end=center.clone().addScaledVector(facing,distance).addScaledVector(right,-.64);this.end.y+=.16;
+    const distance=T.MathUtils.clamp(player.root.position.distanceTo(npc.position)+1.05,2.3,3.8);
+    this.end=center.clone().addScaledVector(facing,distance).addScaledVector(right,-1.35);this.end.y+=.05;
     const ray=this.end.clone().sub(center),length=ray.length(),hit=world.collision.cast(center,ray.normalize(),length);
     if(hit)this.end.copy(center).addScaledVector(ray,Math.max(.18,hit.distance-.13));
     const cameraPose=camera.clone();cameraPose.position.copy(this.end);
-    center.addScaledVector(right,.29);center.y-=.22;cameraPose.lookAt(center);this.endRotation=cameraPose.quaternion;
+    center.addScaledVector(right,-.38);center.y-=.12;cameraPose.lookAt(center);this.endRotation=cameraPose.quaternion;
     this.from=performance.now();
   }
   leave(){this.exiting=true;this.end.copy(this.g.camera.position);this.endRotation.copy(this.g.camera.quaternion);this.from=performance.now()}

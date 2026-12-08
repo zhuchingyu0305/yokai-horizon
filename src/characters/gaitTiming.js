@@ -6,7 +6,7 @@ const clamp = (value,min,max) => Math.min(max,Math.max(min,value));
 
 export function gaitClips(idle, villager) {
   const entries = Object.entries(config.gaits).map(([name, gait]) => {
-    const clip = captures[gait.clip];
+    const clip = captures[villager&&name==='walk'?'walkA':gait.clip];
     // The baker measures horizontal root displacement over one complete contact cycle.
     const relaxed = villager && name === 'walk';
     const stride = clip.stride * (relaxed ? config.npc.strideScale : gait.strideScale);

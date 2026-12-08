@@ -93,6 +93,7 @@ export class Locomotion{
     // Preserve gaze direction while the arms and chest move underneath the head.
     const actor=this.root.getWorldQuaternion(a);
     headAngles.setFromQuaternion(b.copy(actor).invert().multiply(head.getWorldQuaternion(q)),'YXZ');
+    if(state==='walk')headAngles.y=clamp(headAngles.y,-.15,.15);
     headAngles.z=clamp(headAngles.z,-.05,.05);
     headAngles.x=clamp(headAngles.x,-.14,.14);
     head.quaternion.copy(head.parent.getWorldQuaternion(b).invert())
@@ -108,7 +109,8 @@ export class Locomotion{
   feet(dt,origin){
     const world=this.root.userData.collision;if(!world){this.applyPelvis(0,dt);return}
     const cfg=animationConfig.terrainIK;
-    const terrainWeight=1-T.MathUtils.smoothstep(this.speed,cfg.fullSpeed,cfg.fadeSpeed);
+    const targetWeight=1-T.MathUtils.smoothstep(this.speed,.25,cfg.fadeSpeed);
+    const terrainWeight=this.ikWeight=damp(this.ikWeight??0,targetWeight,9,dt);
     const goals=[];let lower=0;
     const forward=new T.Vector3(Math.sin(this.root.rotation.y),0,Math.cos(this.root.rotation.y));
     if(terrainWeight>.001)for(const [side,leg] of Object.entries(this.legs)){

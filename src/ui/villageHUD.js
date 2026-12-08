@@ -21,6 +21,9 @@ export class VillageHUD{
     if(!node){node=document.createElement('span');this.labels.set(key,node);this.root.append(node)}
     const point=this.point.copy(position);point.y+=h;point.project(camera);
     node.hidden=Math.abs(point.x)>1||Math.abs(point.y)>1||Math.abs(point.z)>1;
-    node.textContent=text;node.style.left=(point.x+1)*50+'%';node.style.top=(1-point.y)*50+'%';
+    if(node.textContent!==text)node.textContent=text;
+    // Keep the whole bubble on screen instead of letting long lines run off the edge.
+    const W=this.root.clientWidth,H=this.root.clientHeight,half=node.offsetWidth/2+10;
+    node.style.left=Math.min(Math.max((point.x+1)*W/2,half),W-half)+'px';node.style.top=Math.max((1-point.y)*H/2,node.offsetHeight+10)+'px';
   }
 }

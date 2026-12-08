@@ -2,6 +2,7 @@ import * as T from 'three';
 import {ledgeConfig as cfg} from '../data/traversal.js';
 import {plantHand} from '../characters/limbIK.js';
 
+import {validLanding} from '../physics/BuildingShell.js';
 const up=new T.Vector3(0,1,0), down=new T.Vector3(0,-1,0);
 const walkable=Math.cos(T.MathUtils.degToRad(cfg.maxSlopeDegrees));
 const ease=t=>T.MathUtils.smoothstep(t,0,1);
@@ -21,7 +22,7 @@ export class LedgeTraversal {
   reset(){this.phase=null;this.edge=null;this.cooldown=0;this.clearRays()}
   clearRays(){this.vertices=0;this.rays.geometry.setDrawRange(0,0)}
   cast(from,dir,length){
-    const hit=this.world.cast(from,dir,length);
+    const hit=this.world.climbCast(from,dir,length);
     if(this.world.probes.visible&&this.vertices+2<=this.rays.geometry.attributes.position.count){
       const end=from.clone().addScaledVector(dir,hit?.distance??length);
       const {position,color}=this.rays.geometry.attributes;
@@ -38,9 +39,10 @@ export class LedgeTraversal {
     // The ankle-height sweep catches vaults that the chest ray passes over.
     for(const height of [cfg.chestHeight,cfg.lowProbeHeight]){
       const hit=this.cast(feet.clone().addScaledVector(up,height),dir,cfg.REACH_DISTANCE);
-      if(hit&&Math.abs(hit.face.normal.y)<cfg.wallMaxNormalY&&hit.face.normal.dot(dir)<-cfg.minApproachDot){face=hit;break}
+      if(hit&&(!hit.layer.building||hit.layer.building.outward(hit))&&hit.kind!=='noClimb'&&Math.abs(hit.face.normal.y)<cfg.wallMaxNormalY&&hit.face.normal.dot(dir)<-cfg.minApproachDot){face=hit;break}
     }
     if(!face)return {};
+    if(face.layer.building)return {face,tooTall:true}; // Shell climbs use the clearance-tested roof path.
     const inward=face.face.normal.clone().setY(0).normalize().negate();
     const right=inward.clone().cross(up);
     const sample=(point)=>{
@@ -57,7 +59,7 @@ export class LedgeTraversal {
       const top=sample(edge.clone().addScaledVector(inward,r+cfg.standMargin));
       const continuous=(hit,distance)=>hit&&hit.layer===lip.layer&&hit.face.normal.y>walkable&&
         Math.abs(hit.point.y-edge.y)<=distance*Math.tan(T.MathUtils.degToRad(cfg.maxSlopeDegrees))+.025;
-      if(!continuous(top,r+cfg.standMargin)||!this.world.canStand(c.player,top.point))continue;
+      if(!continuous(top,r+cfg.standMargin)||!validLanding(c,top))continue;
       const hands=[-1,1].map(sign=>sample(edge.clone().addScaledVector(right,sign*cfg.handSpacing/2)));
       if(!hands.every(hit=>continuous(hit,cfg.handSpacing/2)&&Math.abs(hit.point.y-edge.y)<=cfg.handTolerance))continue;
       // Check the far side of the sole as well, to reject narrow rails.
@@ -85,7 +87,7 @@ export class LedgeTraversal {
     }
   }
   start(c,edge,phase){
-    this.edge=edge;this.phase=phase;this.time=0;this.from=c.player.position.clone();
+    this.lossTime=0;this.edge=edge;this.phase=phase;this.time=0;this.from=c.player.position.clone();
     if(phase==='stepUp')this.carryVault(c,edge);
     this.entryVelocity=c.velocity.clone();this.controlledHang=false;
     c.stamina-=this.cost(phase);
@@ -98,6 +100,10 @@ export class LedgeTraversal {
   cost(phase){return phase==='stepUp'?cfg.vaultCost:phase==='ledgeMantle'?cfg.mantleCost:cfg.pullCost}
   update(c,keys,input,dt){
     this.cooldown=Math.max(0,this.cooldown-dt);
+    if(keys.has('shift')||keys.has('x')||c.safety?.inside){
+      if(this.phase)this.drop(c);
+      return false;
+    }
     if(!this.phase){
       this.clearRays();
       if(c.onGround||c.wall.active||c.wall.pull||c.wall.lock>0||this.cooldown||c.stamina<=0||
@@ -110,7 +116,7 @@ export class LedgeTraversal {
       if(approach<-.05||input.dot(into)<-.05||
          (approach<.05&&!(held(keys,'w','arrowup')&&input.dot(into)>.05)))return false;
       if(!result.edge){
-        if(result.tooTall&&c.velocityY<=cfg.peakSpeed&&['climb','terrain'].includes(result.face.kind)&&c.stamina>=.1)
+        if(result.tooTall&&result.face.face.normal.y<.5&&result.face.distance<=.53&&c.stamina>=.1)
           c.wall.attach(c,result.face);
         return false;
       }
@@ -118,6 +124,12 @@ export class LedgeTraversal {
       const phase=height<=cfg.VAULT_MAX_HEIGHT?'stepUp':height<=cfg.MANTLE_MAX_HEIGHT?'ledgeMantle':'ledgeCatch';
       if(c.stamina<this.cost(phase)||(phase==='ledgeCatch'&&c.velocityY>cfg.peakSpeed&&!c.gliding))return false;
       this.start(c,result.edge,phase);
+    }
+    if(this.phase==='ledgeHang'||this.phase==='ledgeCatch'){
+      const e=this.edge,origin=e.hang.clone();origin.y=e.hands[0].y-.18;
+      const contact=this.world.climbCast(origin,e.inward,1.05);
+      this.lossTime=contact&&contact.layer.offset===e.offset&&contact.face.normal.dot(e.inward)<-.1?0:this.lossTime+dt;
+      if(this.lossTime>=.2){this.drop(c);return false}
     }
     this.advance(c,keys,dt);
     return true;

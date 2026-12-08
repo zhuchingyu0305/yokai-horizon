@@ -1,11 +1,61 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#193638"><title>Yokai Horizon</title></head><body>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f4ecdd"><title>Yokai Horizon</title><style>
+#loader{--paper:#f4ecdd;--ink:#3d4f7c;--tipc:#6b5444;--statusc:#a39d94;position:fixed;inset:0;z-index:100;overflow:hidden;background:var(--paper);color:var(--ink);font-family:'Cormorant Garamond',Garamond,'Palatino Linotype',Palatino,Georgia,serif;opacity:1;transition:opacity .7s ease}
+#loader.night{--paper:#1e2641;--ink:#e9dfc9;--tipc:#d6c6ad;--statusc:#7f8299}
+#loader.hidden{opacity:0;pointer-events:none}
+/* First launch: no loading screen, just the title artwork until the title is ready. */
+#loader.boot{background:#10161b url(assets/art/title_background.jpg) 50% 30%/cover no-repeat}
+#loader.boot>:not(.error){display:none}
+#loader .paper{position:absolute;inset:0;background:var(--paper-tile,none) center/512px repeat,var(--paper)}
+#loader .paper::after{content:"";position:absolute;inset:0;background:radial-gradient(130% 110% at 50% 45%,transparent 58%,#6b544426 100%)}
+#loader.night .paper::after{background:radial-gradient(120% 105% at 50% 45%,transparent 50%,#05081499 100%)}
+#loader .fx{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* Fox mask floating over a soft ink-wash shadow. */
+#loader .emblem{position:absolute;left:50%;top:36%;width:120px;height:120px;transform:translate(-50%,-50%)}
+#loader .emblem .ink{position:absolute;left:50%;top:118%;width:118px;height:26px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(closest-side,#3d4f7c3d,#3d4f7c1a 55%,transparent);animation:loader-ink 4.2s ease-in-out infinite}
+#loader.night .emblem .ink{background:radial-gradient(closest-side,#00000066,#0000002a 55%,transparent)}
+#loader .emblem img{position:absolute;inset:0;width:100%;height:100%;animation:loader-float 4.2s ease-in-out infinite,loader-glow 6s ease-in-out infinite}
+#loader .emblem img.blink{opacity:0}#loader.blinking .emblem img.blink{opacity:1}#loader.blinking .emblem img.mask{opacity:0}
+#loader .lettering{position:absolute;left:50%;top:calc(36% + 92px);width:min(210px,44vw);transform:translateX(-50%);opacity:.92}
+#loader.night .lettering{filter:invert(.9) sepia(.25) brightness(1.05)}
+/* Fast travel: destination name in brush lettering instead of the logo. */
+#loader .place{position:absolute;left:50%;top:calc(36% + 86px);transform:translateX(-50%);white-space:nowrap;font:400 clamp(34px,4.2vw,54px)/1 'Brush Script MT','Snell Roundhand','Segoe Script','Apple Chancery',cursive;color:var(--ink);letter-spacing:.01em}
+#loader.travel .lettering,#loader.travel .tip{display:none}#loader:not(.travel) .place{display:none}
+#loader .foot{position:absolute;left:25%;right:25%;top:76%}
+#loader .tip{position:absolute;left:-15%;right:-15%;bottom:34px;margin:0;font-size:clamp(16px,1.2vw,19px);font-style:italic;line-height:1.35;color:var(--tipc);text-align:center;transition:opacity .6s ease}
+#loader .tip.out{opacity:0}
+#loader .press{position:absolute;left:0;right:0;bottom:36px;margin:0;text-align:center;font-size:clamp(14px,1.1vw,17px);letter-spacing:.3em;text-transform:uppercase;color:var(--ink);opacity:0;transition:opacity .5s ease;pointer-events:none}
+#loader.awaiting .tip{opacity:0}#loader.awaiting .press{opacity:1;animation:loader-pulse 2.4s ease-in-out .6s infinite}
+#loader .pct{position:absolute;left:100%;top:0;margin-left:16px;transform:translateY(-50%);font:600 12px/1 Georgia,serif;letter-spacing:.06em;color:var(--ink);opacity:.8;font-variant-numeric:tabular-nums}
+#loader .status{position:absolute;left:clamp(18px,3vw,40px);bottom:clamp(14px,2.6vh,28px);margin:0;font-size:13px;font-style:italic;letter-spacing:.03em;color:var(--statusc);transition:opacity .4s}
+#loader.awaiting .status,#loader.complete .status{opacity:0}
+#loader .whiteout{position:absolute;inset:0;background:#fffdf8;opacity:0;pointer-events:none;transition:opacity .45s ease}
+#loader.white .whiteout{opacity:1}
+#loader .error{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,480px);padding:26px 28px;text-align:center;font:15px/1.5 Georgia,serif;color:var(--tipc);background:radial-gradient(closest-side,var(--paper) 70%,transparent)}
+#loader:has(.error:not([hidden])) :is(.emblem,.lettering,.place,.foot,.status){visibility:hidden}
+#loader .error strong{display:block;margin-bottom:8px;font:400 34px/1.1 'Brush Script MT','Snell Roundhand',cursive;color:var(--ink)}
+#loader .error code{display:block;margin:10px 0 18px;font:11px/1.4 ui-monospace,Menlo,monospace;color:#9a4b44;word-break:break-word;white-space:pre-wrap;max-height:30vh;overflow:auto}
+#loader .error button{all:unset;position:relative;margin:0 20px;padding:4px 2px;cursor:pointer;font:500 15px Georgia,serif;letter-spacing:.2em;text-transform:uppercase;color:var(--ink);opacity:.6;transition:opacity .19s,transform .19s}
+#loader .error button::before{content:"";position:absolute;left:-15px;top:50%;width:6px;height:6px;margin-top:-3px;background:var(--ink);transform:rotate(45deg) scale(0);transition:transform .19s}
+#loader .error button::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,var(--ink),transparent);transform:scaleX(0);transform-origin:left;transition:transform .22s}
+#loader .error button:focus{opacity:1;transform:translateX(4px)}
+#loader .error button:focus::before{transform:rotate(45deg) scale(1)}#loader .error button:focus::after{transform:scaleX(1)}
+@keyframes loader-float{0%,100%{transform:translateY(-6px)}50%{transform:translateY(6px)}}
+@keyframes loader-ink{0%,100%{transform:translate(-50%,-50%) scale(.86);opacity:.75}50%{transform:translate(-50%,-50%) scale(1.06);opacity:1}}
+@keyframes loader-glow{0%,100%{filter:drop-shadow(0 0 4px #ffe9c055)}50%{filter:drop-shadow(0 0 16px #ffe2b0cc)}}
+@keyframes loader-pulse{0%,100%{opacity:1}50%{opacity:.45}}
+@media(max-width:650px){#loader .foot{left:12%;right:12%}}
+@media(prefers-reduced-motion:reduce){#loader .emblem img,#loader .emblem .ink,#loader.awaiting .press{animation:none}}
+</style>
+</head><body>
+<div id="loader" role="status" aria-live="polite"><div class="paper"></div><canvas class="fx" aria-hidden="true"></canvas><div class="emblem" aria-hidden="true"><i class="ink"></i><img class="mask" src="assets/art/fox_mask.png" alt=""><img class="blink" src="assets/art/fox_mask_blink.png" alt=""></div><img class="lettering" src="assets/art/logo_lettering.png" alt="Yokai Horizon"><div class="place"></div><div class="foot"><p class="tip"></p><p class="press">Press any key</p><span class="pct">0%</span></div><p class="status">Gathering petals…</p><div class="whiteout"></div><div class="error" hidden role="alert"></div></div>
+<script>if(sessionStorage.getItem('crownvale-start')!=='1')document.getElementById('loader').classList.add('boot')</script>
 <main id="world" data-screen="title">
 <canvas id="game" tabindex="0" aria-label="Crownvale game"></canvas><div class="vignette"></div>
 <section id="hud" aria-label="Game interface">
 <div class="quest"><button id="pause" aria-label="Pause game">☰</button><button id="quest-button" aria-label="Open quest log"><small>Active quest</small><strong id="quest-title"></strong><span id="quest-line"></span></button></div>
 <button id="map-button" aria-label="Open map"><canvas id="minimap" width="144" height="144"></canvas><small>N</small></button>
 <div class="vitals"><button id="character-button" aria-label="Open character"><img id="portrait" alt=""></button><div><small>LV 01</small><strong id="hero-name">Wayfarer</strong><div class="bar"><i id="health-fill"></i></div><span id="health-text"></span><div class="bar stamina"><i id="energy"></i></div></div></div>
-<div class="almanac"><span id="crowns"></span><time id="clock"></time></div><div id="climb-stamina" hidden aria-label="Climbing stamina"></div><div id="speech"></div><div id="quick-food" aria-label="Quick-use food"></div><div id="glide-hint" hidden>Space — Glide</div><div class="skills"><button data-key="h"><b>H</b>Sword</button><button data-key="k"><b>K</b>Heavy</button><button data-key="q"><b>Q</b>Dash</button></div>
+<div class="almanac"><span id="crowns"></span><time id="clock"></time></div><div id="climb-stamina" hidden aria-label="Climbing stamina"></div><div id="speech"></div><div id="quick-food" aria-label="Quick-use food"></div><div id="glide-hint" hidden>Space — Glide</div><div class="skills"><button data-key="h"><b>E</b>Sword</button><button data-key="k"><b>R</b>Heavy</button><button data-key="q"><b>Q</b>Dash</button></div>
 <div id="enemy-health"><small id="enemy-health-label"></small><div class="bar"><i id="enemy-health-fill"></i></div></div>
 <div id="pickup-feed" aria-live="polite"></div><div id="feed" aria-live="polite"></div><div id="zone" hidden></div><div id="interaction-prompt"></div><div id="damage"></div><span id="cursor-hint" aria-live="polite" hidden></span><span id="world-tip" role="tooltip" hidden></span>
 </section>

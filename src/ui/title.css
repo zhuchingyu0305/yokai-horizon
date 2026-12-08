@@ -1,0 +1,171 @@
+/* Main menu: plain serif items over the cinematic flyover. */
+:root{--title-serif:'Cormorant Garamond','Cormorant',Garamond,'Palatino Linotype',Palatino,'Book Antiqua',Georgia,serif;--title-cream:#f3ebdd;--title-gold:#d9b779}
+
+#world:is([data-screen=title],[data-screen=confirm],[data-screen=choose],[data-screen=quit]) #overlay{
+  display:block;padding:0;backdrop-filter:none;
+  background:linear-gradient(90deg,#050c10f0 0%,#071318e0 14%,#09171cbd 26%,#0b1a1f80 36%,#0c1c2040 44%,#0c1c2014 52%,transparent 60%),linear-gradient(0deg,#060f1380 0%,transparent 26%)}
+
+.title-motes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+.title-motes.on{opacity:1}
+.title-veil{position:absolute;inset:0;z-index:30;background:#05090b;opacity:0;pointer-events:none;transition:opacity .5s ease}
+.title-veil.on{opacity:1;pointer-events:auto}
+
+.title-screen{position:absolute;inset:0;color:var(--title-cream);font-family:var(--title-serif);transition:opacity .22s ease}
+.title-screen.leaving{opacity:0}
+.title-screen :focus{outline:none}
+.title-screen :is(header,.title-body,.title-foot,.title-prompt){position:absolute;left:clamp(28px,11vw,190px)}
+
+.title-logo{top:clamp(40px,13vh,150px);opacity:0}
+.title-logo h1{margin:0;font-weight:500;font-size:clamp(44px,6.4vw,96px);line-height:.95;letter-spacing:.015em;color:#f6ecd8;
+  text-shadow:0 0 28px #f2d49a40,0 2px 18px #06110f99}
+.title-logo .ornament{display:block;position:relative;width:min(340px,62vw);height:1px;margin-top:20px;
+  background:linear-gradient(90deg,var(--title-gold),#d9b77999 55%,transparent);transform-origin:left;transform:scaleX(0)}
+.title-logo .ornament::before{content:"";position:absolute;left:-1px;top:-3.5px;width:7px;height:7px;background:var(--title-gold);transform:rotate(45deg);box-shadow:0 0 10px #f2d49a}
+.title-screen.live .title-logo{animation:title-logo 1.6s cubic-bezier(.2,.7,.2,1) .15s both}
+.title-screen.live .title-logo .ornament{animation:title-ornament 1.4s cubic-bezier(.3,.7,.2,1) .7s both}
+.title-screen:not(.page-title) .title-logo{animation:none;opacity:1}
+.title-screen:not(.page-title) .title-logo .ornament{animation:none;transform:none}
+.title-screen:not(.page-title) .title-logo h1{font-size:clamp(30px,3.6vw,54px)}
+
+.title-body{top:clamp(260px,50vh,560px);transform:translateY(-14%);max-width:min(78vw,520px)}
+.page-title .title-body{top:auto;bottom:clamp(90px,17vh,210px);transform:none}
+.title-body h2{margin:0 0 6px;font-weight:500;font-size:clamp(28px,2.8vw,40px);letter-spacing:.03em;color:#f6ecd8;text-shadow:0 0 22px #f2d49a33}
+.title-note{margin:0 0 26px;font:15px/1.5 system-ui,sans-serif;color:#b9b2a5}
+.title-body h2+.title-menu{margin-top:24px}
+
+.title-menu ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:clamp(22px,3.1vh,26px)}
+.title-menu ul.reserve{gap:clamp(6px,1.1vh,10px)}
+.title-menu li{opacity:0;transform:translateY(8px)}
+.title-screen.awake.live .title-menu li,.title-screen:not(.page-title) .title-menu li{animation:title-item .55s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i)*80ms + .1s)}
+.title-screen.page-title.awake.live .title-menu li{animation-delay:calc(var(--i)*80ms + .25s)}
+.title-screen:not(.awake) .title-menu{pointer-events:none}
+
+.title-item{all:unset;box-sizing:border-box;position:relative;display:block;cursor:pointer;padding:2px 0 4px 26px;
+  transform-origin:left center;transition:transform .19s ease,color .19s ease,text-shadow .19s ease;color:#f3ebddb3;-webkit-tap-highlight-color:transparent}
+.title-item .label{position:relative;display:inline-block;font-size:clamp(21px,1.35vw + 9px,28px);letter-spacing:.16em;text-transform:uppercase;line-height:1.1}
+/* Info line: 8 px below the underline. Every row of a list that has any info reserves the slot,
+   so rows stay evenly spaced; the text only fades in while its item is selected. */
+.title-item small{display:block;height:13px;margin-top:11px;white-space:nowrap;font:13px/13px system-ui,sans-serif;letter-spacing:.04em;color:#b4ada1;text-transform:none;
+  opacity:0;transform:translateY(-3px);transition:opacity .15s ease,transform .15s ease;pointer-events:none}
+/* Diamond marker. */
+.title-item::before{content:"";position:absolute;left:4px;top:calc(.55em + 2px);width:7px;height:7px;background:var(--title-gold);
+  transform:rotate(45deg) scale(0);opacity:0;transition:transform .19s ease,opacity .19s ease;box-shadow:0 0 9px #f2cf8c}
+/* Wide, very faint light streak behind the text. */
+.title-item::after{content:"";position:absolute;left:-28px;top:-6px;width:min(440px,70vw);height:calc(1.1em + 26px);pointer-events:none;
+  background:radial-gradient(60% 50% at 22% 50%,#f6d79a2e,#f6d79a0d 55%,transparent 80%);opacity:0;transition:opacity .2s ease}
+/* Underline sliding out. */
+.title-item .label::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:1px;background:linear-gradient(90deg,var(--title-gold),#d9b77900);
+  transform:scaleX(0);transform-origin:left;transition:transform .22s ease}
+.title-item.selected{color:#fffaf0;transform:translateX(11px) scale(1.06);text-shadow:0 0 16px #f2cf8c80,0 0 2px #f6e2b8}
+.title-item.selected::before{transform:rotate(45deg) scale(1);opacity:1}
+.title-item.selected::after{opacity:1}
+.title-item.selected .label::after{transform:scaleX(1)}
+.title-item.selected small{opacity:.6;transform:none}
+.title-item.chosen{text-shadow:0 0 26px #ffd998cc,0 0 2px #fff}
+
+.title-prompt{bottom:clamp(110px,22vh,240px);margin:0;font-size:clamp(17px,1.3vw,21px);letter-spacing:.32em;text-transform:uppercase;color:#f3ebddc0;
+  opacity:0;transition:opacity .45s ease;pointer-events:none}
+.title-screen.live:not(.awake) .title-prompt{opacity:1;animation:title-pulse 2.4s ease-in-out 1.8s infinite}
+.title-screen:not(.page-title) .title-prompt{display:none}
+
+.title-foot{bottom:clamp(16px,3.2vh,32px);font:12px/1 system-ui,sans-serif;letter-spacing:.08em;color:#8f8d88;white-space:pre}
+
+@keyframes title-logo{from{opacity:0;transform:translateY(10px);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+@keyframes title-ornament{to{transform:scaleX(1)}}
+@keyframes title-item{to{opacity:1;transform:none}}
+@keyframes title-pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+@media(max-width:650px){
+  #world:is([data-screen=title],[data-screen=confirm],[data-screen=choose],[data-screen=quit]) #overlay{background:linear-gradient(90deg,#060f13e6,#0a181cb3 55%,#0c1c2066)}
+  .title-screen :is(header,.title-body,.title-foot,.title-prompt){left:26px;right:20px}
+  .title-item.selected{transform:translateX(8px) scale(1.04)}
+}
+@media(max-height:520px){
+  .title-logo{top:22px}.title-logo .ornament{margin-top:10px}
+  .page-title .title-body{bottom:44px}.title-menu ul:not(.reserve){gap:16px}.title-menu ul.reserve{gap:2px}
+}
+@media(prefers-reduced-motion:reduce){
+  .title-screen *{animation-duration:.01s!important;animation-delay:0s!important}
+}
+
+/* Pause menu and quit confirmation: same items as the title, over the paused game. */
+#world:is([data-screen=pause],[data-screen=leave]) #overlay{display:block;padding:0;background:none;backdrop-filter:none}
+.title-screen.in-game{-webkit-backdrop-filter:blur(5px) brightness(.8);backdrop-filter:blur(5px) brightness(.8);animation:pause-in .2s ease backwards;
+  background:linear-gradient(90deg,#050c10eb 0%,#071318d6 16%,#09171cad 28%,#0b1a1f6b 38%,#0c1c2029 46%,transparent 56%)}
+.title-screen.in-game .title-body{top:50%;bottom:auto;transform:translateY(-50%)}
+.pause-heading{margin-bottom:clamp(22px,4vh,40px)}
+.pause-heading .pause-title{display:block;margin:0;font-weight:500;font-size:clamp(38px,4vw,60px);line-height:1;letter-spacing:.02em;color:#f6ecd8;text-shadow:0 0 24px #f2d49a38,0 2px 14px #06110f99}
+.pause-heading .ornament{display:block;position:relative;width:min(240px,50vw);height:1px;margin-top:16px;background:linear-gradient(90deg,var(--title-gold),#d9b77999 55%,transparent)}
+.pause-heading .ornament::before{content:"";position:absolute;left:-1px;top:-3.5px;width:7px;height:7px;background:var(--title-gold);transform:rotate(45deg);box-shadow:0 0 10px #f2d49a}
+.page-leave .pause-heading{margin-bottom:10px}.page-leave .pause-heading .pause-title{font-size:clamp(30px,3vw,44px)}
+.title-item.minor{color:#f3ebdd80}
+.title-item.minor .label{font-size:clamp(16px,.8vw + 9px,20px);letter-spacing:.14em}
+.title-item.minor::before{top:calc(.42em + 2px);width:6px;height:6px}
+.title-item.minor.selected{color:#f3ebddd9}
+
+.pause-status{position:absolute;right:clamp(24px,6vw,96px);top:50%;transform:translateY(-50%);width:min(300px,28vw);display:grid;gap:16px;padding:22px 24px;
+  background:linear-gradient(160deg,#0a171bc4,#0d1f24a3 70%,#0d1f2440);font-family:system-ui,sans-serif;
+  animation:status-in .35s ease .12s both}
+.pause-status::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,#d9b77999 20%,#d9b77933 80%,transparent)}
+.pause-status div{display:grid;gap:3px}
+.pause-status small{font:600 10px/1 system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:#bfa774}
+.pause-status strong{font:500 17px/1.25 var(--title-serif);letter-spacing:.02em;color:#f3ebdd}
+.pause-status span{font-size:13px;line-height:1.4;color:#b4ada1}
+@keyframes pause-in{from{opacity:0}to{opacity:1}}
+@keyframes status-in{from{opacity:0;transform:translate(10px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+@media(max-width:900px){.pause-status{display:none}}
+.title-screen.in-game .title-foot{display:none}
+
+/* ---- Title artwork backdrop (when public/assets/art/title_background.png is present) ---- */
+.title-art{position:absolute;inset:0;overflow:hidden;display:none;background:#10161b}
+#world.art-ready .title-art.on{display:block;animation:art-in 1.2s ease both}
+#world.art-ready:not(.living) .title-art.on:not(.still) .title-art-frame{transform-origin:50% 45%;animation:art-zoom 20s ease-in-out infinite alternate}
+.title-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1s ease}
+.title-fx.on{opacity:1}
+/* The 16:9 artwork laid out like object-fit:cover (on wide windows the crop comes mostly off the sky, so the menu under
+   the painted logo stays on screen), as a real box: the sun glow can then be pinned to the painted sun at any screen shape. */
+.title-art-frame{position:absolute;width:max(100vw,177.78vh);height:max(100vh,56.25vw);
+  left:calc((100vw - max(100vw,177.78vh))/2);top:calc((100vh - max(100vh,56.25vw))*.85)}
+.title-art img{width:100%;height:100%;display:block}
+/* Soft glow pulse on the setting sun (painted at 41% / 33% of the artwork, behind the torii). */
+.title-sun{position:absolute;left:var(--sun-x,41.4%);top:var(--sun-y,33.3%);width:34%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
+  background:radial-gradient(closest-side,#fff0c866,#ffcf8a26 40%,transparent 72%);mix-blend-mode:screen;animation:sun-pulse 7s ease-in-out infinite}
+.title-art.still,.title-art.still .title-sun{animation:none}
+@keyframes art-zoom{from{transform:scale(1)}to{transform:scale(1.02)}}
+@keyframes art-in{from{opacity:0}}
+@keyframes sun-pulse{0%,100%{opacity:.45}50%{opacity:.95}}
+
+/* With the artwork: no gradient, no HTML logo (it is painted in). The menu sits in the bright mist
+   right under the painted divider: navy serif rows, a sakura badge and a thin navy underline on the
+   selected one. Positions and sizes follow the artwork's cover box, so it stays under the divider
+   at any window shape. */
+#world.art-ready:is([data-screen=title],[data-screen=confirm],[data-screen=choose],[data-screen=quit]) #overlay{background:none}
+#world.art-ready .title-screen:not(.in-game){--art-h:max(100vh,56.25vw);--art-top:calc((100vh - var(--art-h))*.85);--ink:#1b2240;--ink-soft:#3b4159;
+  --sakura:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15.5' fill='%231b2240'/%3E%3Cg fill='%23f6efe2'%3E%3Cpath id='p' d='M16 15.2c-2.6-1.6-3.6-4.4-2.6-7.2l1.4 1.1L16 6.6l1.2 2.5 1.4-1.1c1 2.8 0 5.6-2.6 7.2z'/%3E%3Cuse href='%23p' transform='rotate(72 16 16)'/%3E%3Cuse href='%23p' transform='rotate(144 16 16)'/%3E%3Cuse href='%23p' transform='rotate(216 16 16)'/%3E%3Cuse href='%23p' transform='rotate(288 16 16)'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='1.6' fill='%231b2240'/%3E%3C/svg%3E")}
+#world.art-ready .title-screen:not(.in-game) .title-logo{display:none}
+#world.art-ready .title-screen:not(.in-game) .title-body{left:50%;right:auto;top:calc(var(--art-top) + var(--art-h)*.712);bottom:auto;transform:translateX(-50%);
+  max-width:min(92vw,560px);width:max-content;text-align:center}
+#world.art-ready .title-screen:not(.in-game) :is(.title-body h2,.title-note,.title-item){text-shadow:0 0 10px #fffbf2b0,0 0 3px #fffbf280}
+#world.art-ready .title-screen:not(.in-game) .title-body h2{color:var(--ink);font-size:calc(var(--art-h)*.031);margin-bottom:2px}
+#world.art-ready .title-screen:not(.in-game) .title-note{color:var(--ink-soft);margin-bottom:10px;font:500 calc(var(--art-h)*.02)/1.4 var(--title-serif)}
+#world.art-ready .title-screen:not(.in-game) .title-body h2+.title-menu{margin-top:6px}
+#world.art-ready .title-screen:not(.in-game) .title-menu ul,#world.art-ready .title-screen:not(.in-game) .title-menu ul.reserve{align-items:center;gap:0}
+#world.art-ready .title-screen:not(.in-game) .title-item{padding:0;min-height:calc(var(--art-h)*.048);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;color:var(--ink-soft);transform:none}
+#world.art-ready .title-screen:not(.in-game) .title-item .label{font-size:calc(var(--art-h)*.0295);font-weight:500;letter-spacing:.025em;text-transform:none;line-height:1.2}
+/* Over the artwork the rows stay one line: the info lines would push the list off the bottom. */
+#world.art-ready .title-screen:not(.in-game) .title-item small{display:none}
+#world.art-ready .title-screen:not(.in-game) .title-item::before,#world.art-ready .title-screen:not(.in-game) .title-item::after{display:none}
+/* Selected: sakura badge left of the word, underline running from under the badge past the word. */
+#world.art-ready .title-screen:not(.in-game) .title-item .label::before{content:"";position:absolute;left:-1.75em;top:50%;width:1.05em;height:1.05em;margin-top:-.52em;background:var(--sakura) center/contain no-repeat;
+  transform:scale(.4) rotate(-40deg);opacity:0;transition:transform .22s ease,opacity .18s ease;filter:drop-shadow(0 0 4px #fffbf2)}
+#world.art-ready .title-screen:not(.in-game) .title-item .label::after{left:-2.2em;right:-1.6em;bottom:-.3em;background:linear-gradient(90deg,#1b224000,var(--ink) 8%,var(--ink) 92%,#1b224000);opacity:.75;transform-origin:center}
+#world.art-ready .title-screen:not(.in-game) .title-item.selected{color:var(--ink);transform:none}
+#world.art-ready .title-screen:not(.in-game) .title-item.selected .label::before{transform:none;opacity:1}
+#world.art-ready .title-screen:not(.in-game) .title-item.chosen{text-shadow:0 0 14px #fffbf2,0 0 4px #fff}
+#world.art-ready .title-screen .title-prompt{left:0;right:0;bottom:auto;top:calc(var(--art-top) + var(--art-h)*.915);text-align:center;
+  font:500 calc(var(--art-h)*.021)/1 var(--title-serif);letter-spacing:.32em;color:var(--ink);text-shadow:0 0 10px #fffbf2c0,0 0 3px #fffbf2}
+#world.art-ready .title-screen:not(.in-game) .title-foot{text-shadow:0 1px 2px #000a;color:#e8e2d6}
+@media(prefers-reduced-motion:reduce){.title-art,.title-sun{animation:none}}
+
+.title-living{position:absolute;inset:0;width:100%;height:100%;display:block}
+#world.living .title-sun{display:none}

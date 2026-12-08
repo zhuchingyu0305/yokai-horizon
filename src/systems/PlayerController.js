@@ -9,13 +9,16 @@ import {STEP,WALKABLE} from '../physics/CollisionWorld.js';
 import {GLIDER_MIN_HEIGHT, GLIDER_CLOSE_HEIGHT,groundMotion} from '../data/traversal.js';
 import * as THREE from 'three';
 
+import {Swimming} from './Swimming.js';
+import {TraversalSafety} from './TraversalSafety.js';
 export class PlayerController {
   constructor(player, camera, canvas, bounds, sampleGround, collision) {
     this.player=player;this.camera=camera;this.canvas=canvas;this.bounds=bounds;this.sampleGround=sampleGround;this.collision=collision;this.followCamera=new FollowCamera(camera,player,collision);
-    this.wall=new SurfaceClimb();this.ledge=new LedgeTraversal(collision);this.keys=new Set();this.velocity=new THREE.Vector3();this.velocityY=0;this.onGround=false;this.yaw=0;this.pitch=cameraConfig.orbit.defaultPitch;
+    this.water=new Swimming();this.wall=new SurfaceClimb();this.safety=new TraversalSafety(this);this.ledge=new LedgeTraversal(collision);this.keys=new Set();this.velocity=new THREE.Vector3();this.velocityY=0;this.onGround=false;this.yaw=0;this.pitch=cameraConfig.orbit.defaultPitch;
     this.attacking=0;this.heavy=false;this.attackDuration=.4;this.comboStep=0;this.comboWindow=0;this.attackId=0;this.steps=0;this.landings=0;
-    this.handleDown=e=>{if(this.enabled===false)return;const key=e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(key))e.preventDefault();if(key==='c'&&!e.repeat)this.gripPressed=true;this.keys.add(key);};
-    this.handleUp=e=>this.keys.delete(e.key.toLowerCase());window.addEventListener('keydown',this.handleDown);window.addEventListener('keyup',this.handleUp);
+    const combatKeys={e:'h',r:'k'};
+    this.handleDown=e=>{if(this.enabled===false)return;const key=combatKeys[e.key.toLowerCase()]||e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(key))e.preventDefault();if(key==='f10'){e.preventDefault();if(!e.repeat){this.debugView=((this.debugView??-1)+1)%4;this.debugHeading=this.yaw;this.onDebugView?.(['Front','Side','Back','Free'][this.debugView])}return}if(key==='c'&&!e.repeat)this.gripPressed=true;if(!e.repeat&&key==='h')this.tapLight=true;if(!e.repeat&&key==='k')this.tapHeavy=true;this.keys.add(key);};
+    this.handleUp=e=>this.keys.delete(combatKeys[e.key.toLowerCase()]||e.key.toLowerCase());window.addEventListener('keydown',this.handleDown);window.addEventListener('keyup',this.handleUp);
     this.zoom=cameraConfig.orbit.defaultDistance;
     this.orbitInput=new OrbitInput(this,canvas);
     this.stamina=1;this.landPose=0;
@@ -25,7 +28,7 @@ export class PlayerController {
   }
 
   resetPresentation(){
-    this.seat=null;this.ledge.reset();
+    this.water.active=false;this.water.transition=0;this.seat=null;this.ledge.reset();
     this.previousPosition=this.player.position.clone();
     this.renderPosition=this.player.position.clone();
     this.visualY=this.player.position.y;
@@ -57,6 +60,7 @@ export class PlayerController {
     while(this.accumulator+1e-10>=step){
       this.previousPosition.copy(this.player.position);
       this.physicsStep(step);
+      this.safety.update(this.previousPosition,step);
       this.accumulator=Math.max(0,this.accumulator-step);
     }
     this.renderPosition.lerpVectors(this.previousPosition,this.player.position,this.accumulator/step);
@@ -67,6 +71,8 @@ export class PlayerController {
       : y;
     const rig=this.player.userData;
     if(rig.visualRoot){
+      const incline=this.climbing&&this.wall.active?Math.asin(THREE.MathUtils.clamp(this.wall.normal.y,-.8,.5)):0;
+      rig.visualRoot.rotation.x=THREE.MathUtils.damp(rig.visualRoot.rotation.x,incline,12,dt);
       rig.visualRoot.position.copy(this.renderPosition);
       rig.visualRoot.position.y=this.visualY+groundMotion.modelFootOffset;
       this.player.worldToLocal(rig.visualRoot.position);
@@ -80,7 +86,7 @@ export class PlayerController {
 
   physicsStep(dt) {
     const keys=new Set(this.keys);if(this.queuedSkill)keys.add(this.queuedSkill);this.queuedSkill=null;this.comboWindow=Math.max(0,this.comboWindow-dt);
-    const heading=this.followCamera.initialized?this.followCamera.yaw:this.yaw;
+    const heading=this.debugView<3?this.debugHeading:this.followCamera.initialized?this.followCamera.yaw:this.yaw;
     const forward=new THREE.Vector3(-Math.sin(heading),0,-Math.cos(heading));
     const right=new THREE.Vector3(Math.cos(heading),0,-Math.sin(heading));
     const input=new THREE.Vector3();
@@ -88,7 +94,7 @@ export class PlayerController {
     if(keys.has('d')||keys.has('arrowright'))input.add(right);if(keys.has('a')||keys.has('arrowleft'))input.sub(right);
     const running=keys.has('shift')&&this.stamina>.025;if(input.lengthSq())input.normalize();
     if(this.ledge.update(this,keys,input,dt)){
-      this.jumpHeld=keys.has(' ')||keys.has('space');this.clickAttack=this.gripPressed=false;
+      this.jumpHeld=keys.has(' ')||keys.has('space');this.clickAttack=this.gripPressed=this.tapLight=this.tapHeavy=false;
       this.lightHeld=keys.has('h');this.heavyHeld=keys.has('k');this.dashHeld=keys.has('q');
       this.horizontalSpeed=this.sprinting=0;this.wingOpen=0;
       const rig=this.player.userData;rig.wing.visible=false;rig.turnIntent=0;rig.baseState=this.state;
@@ -96,10 +102,12 @@ export class PlayerController {
       this.hurtTime=Math.max(0,(this.hurtTime||0)-dt);this.deathTime=Math.max(0,(this.deathTime||0)-dt);
       return;
     }
-    if((keys.has('h')||this.clickAttack)&&!this.lightHeld){this.lightHeld=true;this.comboStep=this.comboWindow>0?this.comboStep%3+1:1;this.comboWindow=.9;this.attacking=.4;this.attackDuration=.4;this.heavy=false;this.attackId++;}
-    this.clickAttack=false;
+    if(this.water.update(this,keys,input,dt)){this.tapLight=this.tapHeavy=false;return;}
+    if((keys.has('h')||this.clickAttack||this.tapLight)&&!this.lightHeld){this.lightHeld=true;this.faceTarget();this.comboStep=this.comboWindow>0?this.comboStep%3+1:1;this.comboWindow=.9;this.attacking=.4;this.attackDuration=.4;this.heavy=false;this.attackId++;}
+    this.clickAttack=this.tapLight=false;
     if(!keys.has('h'))this.lightHeld=false;
-    if(keys.has('k')&&!this.heavyHeld){this.heavyHeld=true;this.attacking=.68;this.attackDuration=.68;this.heavy=true;this.comboWindow=0;this.attackId++;}
+    if((keys.has('k')||this.tapHeavy)&&!this.heavyHeld){this.heavyHeld=true;this.faceTarget();this.attacking=.68;this.attackDuration=.68;this.heavy=true;this.comboWindow=0;this.attackId++;}
+    this.tapHeavy=false;
     if(!keys.has('k'))this.heavyHeld=false;
     this.attacking=Math.max(0,this.attacking-dt);
 
@@ -108,7 +116,7 @@ export class PlayerController {
     const surface=this.onGround?this.support:null;
     const uphill=surface?Math.max(0,-input.dot(surface.face.normal)):0;
     const gait=keys.has('x')?'walk':running?'sprint':keys.has('z')?'jog':'run';
-    const speed=(this.dash>0?18:animationConfig.gaits[gait].speed*liveGait.movement)*(1-.22*uphill),acceleration=10;
+    const speed=(this.water.wade>.08?.58:1)*(this.dash>0?18:animationConfig.gaits[gait].speed*liveGait.movement)*(1-.22*uphill),acceleration=10;
     this.player.userData.turnIntent=0;
     this.velocity.x=THREE.MathUtils.damp(this.velocity.x,input.x*speed,acceleration,dt);
     this.velocity.z=THREE.MathUtils.damp(this.velocity.z,input.z*speed,acceleration,dt);
@@ -116,7 +124,7 @@ export class PlayerController {
     const nextX=THREE.MathUtils.clamp(oldX+this.velocity.x*dt,this.bounds.minX,this.bounds.maxX);
     const nextZ=THREE.MathUtils.clamp(oldZ+this.velocity.z*dt,this.bounds.minZ,this.bounds.maxZ);
     this.climbing=this.wall.update(this,keys,input,dt);
-    if(this.climbing){this.velocity.set(0,0,0);this.velocityY=0;this.onGround=false}
+    if(this.climbing){this.attacking=0;this.dash=0;this.velocity.set(0,0,0);this.velocityY=0;this.onGround=false}
     else{
       this.collision.move(this.player,nextX-oldX,nextZ-oldZ,dt,{
         grounded:this.onGround,resolveGround:false,slopeSupport:this.support,
@@ -126,6 +134,16 @@ export class PlayerController {
         const angle=Math.atan2(dx,dz)-this.player.rotation.y;
         const delta=Math.atan2(Math.sin(angle),Math.cos(angle));
         this.player.userData.turnIntent=delta;this.player.rotation.y+=delta*(1-Math.exp(-13*dt));
+      }
+      // Attack assist: snap the swing toward the target picked when it started.
+      if(this.attacking>0&&this.attackYaw!=null){
+        const turn=this.attackYaw-this.player.rotation.y;
+        this.player.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-28*dt));
+      }else this.attackYaw=null;
+      // Camera recentering: drift behind the runner after the mouse has rested, never whipping round when running at the lens.
+      if(input.lengthSq()&&!this.attacking&&performance.now()-(this.lastLook||0)>1400){
+        const behind=this.player.rotation.y+Math.PI,turn=Math.atan2(Math.sin(behind-this.yaw),Math.cos(behind-this.yaw));
+        if(Math.abs(turn)<2.3)this.yaw+=turn*(1-Math.exp(-.55*dt))*Math.min(1,Math.hypot(this.velocity.x,this.velocity.z)/4);
       }
     }
 
@@ -180,6 +198,7 @@ export class PlayerController {
     if(this.dash)state='dash';
     rig.baseState=state;
     if(this.attacking)state=this.heavy?'heavy':'combo'+this.comboStep;
+    if(this.water.transition&&!this.water.active&&!this.climbing)state='swimExit';
     if(this.hurtTime)state='hurt';if(this.deathTime)state='death';
     rig.blade?.tick(dt,{attack:this.attacking>0,heavy:this.heavy,progress:1-this.attacking/this.attackDuration,near:this.enemyNear,forced:this.climbing||this.gliding||!!this.conversation});
     this.state=state;
@@ -189,5 +208,13 @@ export class PlayerController {
 
   }
 
+  faceTarget(){
+    const p=this.player.position;let best=null,range=3.6;
+    for(const enemy of this.targetProvider?.()||[]){
+      const d=Math.hypot(enemy.position.x-p.x,enemy.position.z-p.z);
+      if(d<range&&Math.abs(enemy.position.y-p.y)<1.8){range=d;best=enemy}
+    }
+    this.attackYaw=best?Math.atan2(best.position.x-p.x,best.position.z-p.z):null;
+  }
   dispose(){window.removeEventListener('keydown',this.handleDown);window.removeEventListener('keyup',this.handleUp);}
 }

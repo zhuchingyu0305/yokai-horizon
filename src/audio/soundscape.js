@@ -25,7 +25,7 @@ export class Soundscape{
     window.addEventListener('blur',()=>{this.focused=false;this.apply()});
     window.addEventListener('focus',()=>{this.focused=true;this.apply()});
     document.addEventListener('visibilitychange',()=>this.apply());
-    document.addEventListener('click',e=>{if(e.target.closest?.('button'))this.click()},true);
+    document.addEventListener('click',e=>{if(e.target.closest?.('button')&&!e.target.closest('[data-quiet]'))this.click()},true);
   }
   start(){
     const listener=new AudioListener();this.ctx=listener.context;this.game.camera.add(listener);
@@ -73,7 +73,13 @@ export class Soundscape{
   note(hz,duration,level,type='sine',slide=1){
     this.v?.tone(this.buses.effects,hz,duration,level,{type,end:hz*slide});
   }
+  splash(large=false){
+    if(!this.v)return;const bus=this.buses.effects;
+    this.v.air(bus,large?1450:2400,large?.32:.17,large?.13:.065,.015);
+    this.v.tone(bus,large?104:157,.14,.055,{end:70});
+  }
   step(surface){
+    if(surface==='water'){this.splash(false);return}
     if(!this.v)return;
     const [body,texture,gain]={grass:[88,1700,.095],dirt:[105,1000,.14],stone:[175,1150,.12],wood:[123,580,.12],water:[115,2050,.15]}[surface]??[95,1400,.10];
     const f=.9+Math.random()*.2,bus=this.buses.effects;
@@ -87,6 +93,15 @@ export class Soundscape{
     if(!this.v)return;
     for(const [i,hz] of [392,494,587,784].entries())this.v.tone(this.buses.effects,hz,.85,.055,{delay:i*.13,attack:.035});
   }
+  uiTick(){this.v?.tone(this.buses.effects,1318,.06,.018,{end:1250})}
+  uiChime(soft=false){
+    if(!this.v)return;const level=soft?.028:.042;
+    for(const [i,hz] of [659,988,1319].entries())this.v.tone(this.buses.effects,hz,.9-i*.15,level*(1-i*.25),{delay:i*.055,attack:.012});
+  }
+  // Menu back (a falling tick), value change (a quieter, lower tick) and refusal.
+  uiBack(){this.v?.tone(this.buses.effects,1046,.07,.016,{end:880})}
+  uiStep(){this.v?.tone(this.buses.effects,988,.04,.012,{end:940})}
+  uiDeny(){this.v?.tone(this.buses.effects,247,.12,.03,{end:208,type:'triangle'})}
   click(){this.v?.tone(this.buses.effects,392,.1,.055,{end:465})}
   pickup(){this.note(587,.36,.065);this.v?.tone(this.buses.effects,880,.55,.043,{delay:.10})}
   draw(){this.v?.sample('drawKnife2',this.buses.effects,.23,.94)}

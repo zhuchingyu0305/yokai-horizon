@@ -16,7 +16,7 @@ export class HUD{
   }
   quest(title,line){this.questTitle=title;this.questLine=line;document.querySelector('#quest-title').textContent=title;document.querySelector('#quest-line').textContent=line}
   health(h,max){document.querySelector('#health-text').textContent=h+' / '+max;document.querySelector('#health-fill').style.width=100*h/max+'%'}
-  enemyHealth(h,max){const bar=document.querySelector('#enemy-health');bar.classList.add('visible');document.querySelector('#enemy-health-label').textContent='Enemy · '+Math.max(0,h);document.querySelector('#enemy-health-fill').style.width=Math.max(0,h/max*100)+'%';clearTimeout(this.timer);this.timer=setTimeout(()=>bar.classList.remove('visible'),1700)}
+  enemyHealth(h,max,name='Enemy'){const bar=document.querySelector('#enemy-health');bar.classList.add('visible');document.querySelector('#enemy-health-label').textContent=name+' · '+Math.max(0,Math.ceil(h))+' / '+max;document.querySelector('#enemy-health-fill').style.width=Math.max(0,h/max*100)+'%';clearTimeout(this.timer);this.timer=setTimeout(()=>bar.classList.remove('visible'),1700)}
   damage(point,camera,value){const p=point.clone();p.y+=1.6;p.project(camera);if(Math.abs(p.x)>1||Math.abs(p.y)>1||Math.abs(p.z)>1)return;const n=document.createElement('b');n.className=String(value).startsWith('+')?'damage-number heal':'damage-number';n.textContent=value;n.style.left=(p.x+1)*50+'%';n.style.top=(1-p.y)*50+'%';document.querySelector('#damage').append(n);setTimeout(()=>n.remove(),720)}
   weapon(name){this.equipped=name}
   pickup(name,count){

@@ -10,8 +10,8 @@ export function fitClimbContacts(humanoid,collision,normal){
     const end=humanoid.getNormalizedBoneNode(side+endName);
     if(!end)continue;
     end.getWorldPosition(world);origin.copy(world).addScaledVector(normal,.48);
-    const hit=collision.cast(origin,inward,1.2);
-    if(!hit||!['climb','terrain'].includes(hit.kind))continue;
+    const hit=collision.climbCast(origin,inward,1.2);
+    if(!hit||hit.kind==='noClimb')continue;
     target.copy(hit.point).addScaledVector(hit.face.normal,.045);
     for(let pass=0;pass<2;pass++)for(const name of [lower,upper]){
       const joint=humanoid.getNormalizedBoneNode(side+name);if(!joint)continue;

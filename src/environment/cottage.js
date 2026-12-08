@@ -2,44 +2,56 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {box,pole,ball,paint,shape} from '../shaders/palette.js';
 
-const timber='#684a3e',stone='#a69887',cream='#f9e7c5',floor=.18,storey=2.95;
+import {plaster,timberWood,masonry,roofTile} from './buildingMaterials.js';
+const timber=timberWood('#684a3e'),stone=masonry('#a69887'),cream=plaster('#f9e7c5'),floor=.18,storey=2.95;
+import {BuildingShell} from '../physics/BuildingShell.js';
 export function cottage(g,plan,lamps,collision){
   const {w,d,floors,kind,roof}=plan,front=d/2,half=w/2,top=floor+floors*storey;
+  const shell=new BuildingShell(plan,g.position.y);collision.buildings.push(shell);g.userData.shell=shell;
   function piece(geometry,color,x,y,z,width,height,depth,angle=0,solid=false){
     const mesh=shape(g,geometry,color,x,y,z,width,height,depth);mesh.rotation.z=angle;
     mesh.userData.section=section;
-    if(solid)collision.addMesh(mesh,solid==='wall'?'climb':'solid');
+    if(solid){
+      let layer='solid';
+      if(solid==='wall')layer='climb:'+plan.id+':wall';
+      if(solid==='inside')layer='interior:'+plan.id+':inside';
+      if(solid==='platform')layer='climb:'+plan.id+':platform';
+      collision.addMesh(mesh,layer);
+    }
     return mesh;
   }
   let section='base';
   const plank=(x,y,z,a,b,c)=>piece(box,timber,x,y,z,a,b,c);
   const wall=(x,y,z,a,b,c)=>piece(box,cream,x,y,z,a,b,c,0,'wall');
-  piece(box,stone,0,floor-.34,0,w+.14,.68,d+.14,0,true);
+  piece(box,stone,0,floor-.34,0,w+.14,.68,d+.14,0,plan.enterable?'inside':true);
   const mid=(floor+top)/2,h=top-floor;
-  if(kind==='inn'){
-    section='back';wall(0,mid,-front,w,h,.18);for(const side of [-1,1]){
-      section=side<0?'left':'right';wall(side*(half-.09),mid,0,.18,h,d);
-      section='front';const sideWidth=half-.52;wall(side*(.52+sideWidth/2),mid,front,sideWidth,h,.18);
+  {
+    section='back';wall(0,mid,-front+.13,w,h,.26);for(const side of [-1,1]){
+      section=side<0?'left':'right';wall(side*(half-.13),mid,0,.26,h,d);
+      section='front';const sideWidth=half-.52;wall(side*(.52+sideWidth/2),mid,front-.13,sideWidth,h,.26);
     }
-    wall(0,(top+floor+2.1)/2,front,1.04,top-floor-2.1,.18);
+    if(plan.enterable)wall(0,(top+floor+2.1)/2,front-.13,1.04,top-floor-2.1,.26);
+    else wall(0,mid,front-.13,1.04,h,.26);
+  }
+  if(plan.enterable){
     // The stairwell occupies x=3.6..5.4, z=-4..2.4. The landing joins the loft.
     section='loft';
-    const slab=(x,z,a,b)=>piece(box,timber,x,floor+storey-.08,z,a,.16,b,0,true);
+    const slab=(x,z,a,b)=>piece(box,timber,x,floor+storey-.08,z,a,.16,b,0,'inside');
     slab(-1.2,0,9.6,d);slab(5.7,0,.6,d);slab(4.5,-5.5,1.8,3);slab(4.5,4.7,1.8,4.6);
     section='base';
     for(let i=0;i<16;i++){
       const h=storey*(i+1)/16;
-      piece(box,'#997451',4.5,floor+h/2,-3.8+i*.4,1.8,h,.4,0,true);
+      piece(box,'#997451',4.5,floor+h/2,-3.8+i*.4,1.8,h,.4,0,'inside');
     }
     // Existing cooking and rental interactions get properly sized physical fixtures.
-    piece(box,'#83644c',-3,floor+.70,2,1.4,.10,.8,0,true);
-    for(const x of [-3.56,-2.44])for(const z of [1.73,2.27])piece(box,timber,x,floor+.34,z,.1,.68,.1,0,true);
+    piece(box,'#83644c',-3,floor+.70,2,1.4,.10,.8,0,'inside');
+    for(const x of [-3.56,-2.44])for(const z of [1.73,2.27])piece(box,timber,x,floor+.34,z,.1,.68,.1,0,'inside');
     piece(ball,'#45484a',-3,floor+.91,2,.24,.18,.24);
-    piece(box,timber,-3,floor+.225,3.13,.52,.45,.52,0,true);
-    piece(box,timber,-3,floor+.67,3.41,.52,.50,.08,0,true);
-    piece(box,timber,3,floor+.21,-2,1,.42,2,0,true);
+    piece(box,timber,-3,floor+.225,3.13,.52,.45,.52,0,'inside');
+    piece(box,timber,-3,floor+.67,3.41,.52,.50,.08,0,'inside');
+    piece(box,timber,3,floor+.21,-2,1,.42,2,0,'inside');
     piece(box,'#8299a0',3,floor+.46,-2,1,.16,2);piece(box,'#f2e3ce',3,floor+.57,-2.65,.78,.13,.42);
-  }else wall(0,mid,0,w,h,d);
+  }
   function window(x,y,side){
     const z=side*(front+.055);
     plank(x,y,z,1.15,1.26,.12);piece(box,lamps,x,y,z+side*.08,.97,1.12,.06);
@@ -61,24 +73,31 @@ export function cottage(g,plan,lamps,collision){
   plank(0,floor+2.17,front+.11,1.25,.14,.16);
   if(kind!=='inn'){piece(box,'#91664e',0,floor+1.05,front+.12,1.04,2.10,.12);piece(ball,lamps,.36,floor+1,front+.20,.04,.04,.04)}
   section='roof';const rise=floors===2?2.4:2.05,run=half+.42,pitch=Math.atan(rise/run),length=Math.hypot(run,rise);
+  // One watertight pitched slab has a continuous ridge, without intersecting box end caps.
+  const roofProfile=new T.Shape(),lip=.13/Math.cos(pitch);
+  roofProfile.moveTo(-run,lip);roofProfile.lineTo(0,rise+lip);roofProfile.lineTo(run,lip);
+  roofProfile.lineTo(run,-lip);roofProfile.lineTo(0,rise-lip);roofProfile.lineTo(-run,-lip);roofProfile.closePath();
+  const solidRoof=new T.Mesh(new T.ExtrudeGeometry(roofProfile,{depth:d+.84,bevelEnabled:false}));
+  g.add(solidRoof);solidRoof.position.set(0,top,-front-.42);
+  collision.addMesh(solidRoof,'climb:'+plan.id+':roof');g.remove(solidRoof);solidRoof.geometry.dispose();solidRoof.material.dispose();
   for(const side of [-1,1]){
-    piece(box,roof,side*run/2,top+rise/2,0,length,.15,d+.84,-side*pitch,'wall');
+    piece(box,roofTile(roof),side*run/2,top+rise/2,0,length,.26,d+.84,-side*pitch);
     for(const z of [-front-.43,front+.43])piece(box,timber,side*run/2,top+rise/2,z,length,.16,.13,-side*pitch);
     const rows=Math.ceil(length/.55),cols=Math.ceil((d+.84)/.62);
     for(let row=0;row<rows;row++){
       const u=(row+.5)/rows;
       for(let col=0;col<cols;col++){
         const color=new T.Color(roof).offsetHSL(0,0,((row*7+col*3)%5-2)*.016);
-        piece(box,'#'+color.getHexString(),side*run*u,top+rise*(1-u)+.095,(col+.5-cols/2)*(d+.84)/cols,length/rows+.025,.055,(d+.84)/cols-.016,-side*pitch);
+        piece(box,roofTile('#'+color.getHexString()),side*run*u,top+rise*(1-u)+.095,(col+.5-cols/2)*(d+.84)/cols,length/rows+.025,.055,(d+.84)/cols-.016,-side*pitch);
       }
     }
   }
-  const triangle=new T.Shape();triangle.moveTo(-half,0);triangle.lineTo(half,0);triangle.lineTo(0,rise);triangle.closePath();
-  piece(new T.ExtrudeGeometry(triangle,{depth:d,bevelEnabled:false}),cream,0,top,-front,1,1,1);
+  const triangle=new T.Shape();triangle.moveTo(-half,0);triangle.lineTo(half,0);triangle.lineTo(half,rise*(1-half/run));triangle.lineTo(0,rise);triangle.lineTo(-half,rise*(1-half/run));triangle.closePath();
+  piece(new T.ExtrudeGeometry(triangle,{depth:d,bevelEnabled:false}),cream,0,top,-front,1,1,1,0,'wall');
   plank(0,top+rise/2,front+.04,.16,rise,.12);
-  const chimney=top+rise+.20;piece(box,stone,-half*.46,chimney-.87,-d*.24,.67,1.74,.73);piece(box,'#827567',-half*.46,chimney,-d*.24,.83,.16,.87);
+  const chimney=top+rise+.20;piece(box,stone,-half*.46,chimney-.87,-d*.24,.67,1.74,.73);piece(box,masonry('#827567'),-half*.46,chimney,-d*.24,.83,.16,.87);
   section='front';if(floors===2){
-    const y=floor+storey;piece(box,timber,0,y,front+.62,w*.56,.16,1.24,0,true);
+    const y=floor+storey;piece(box,timber,0,y,front+.62,w*.56,.16,1.24,0,'platform');
     plank(0,y+.95,front+1.20,w*.56,.10,.10);
     for(let i=-3;i<=3;i++)plank(i*w*.09,y+.48,front+1.20,.08,.94,.08);
   }

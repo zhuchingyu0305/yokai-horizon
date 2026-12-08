@@ -3,10 +3,12 @@ import {cottage} from './cottage.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {height} from '../terrain/region.js';
-import {shape,box,pole,spike,ball,paint} from '../shaders/palette.js';
+import {shape,box,pole,spike,ball,paint,boulder,rockMaterial} from '../shaders/palette.js';
+import {windowGlass} from './buildingMaterials.js';
 import {InnDoor,innCamera} from './InnInterior.js';
+import {closedLandmark} from '../physics/BuildingShell.js';
 export function settle(scene,blockers,collision){
-  const village=new T.Group(),staticProps=new T.Group(),lamps=paint('#ffd688').clone(),smoke=[];
+  const village=new T.Group(),staticProps=new T.Group(),lamps=paint('#ffd688').clone(),glass=windowGlass(),smoke=[];
   scene.add(staticProps);blockers.add(village);
   function group(parent,x,z,scale=1){
     const g=new T.Group();parent.add(g);g.position.set(x,height(x,z),z);g.scale.setScalar(scale);return g;
@@ -16,15 +18,16 @@ export function settle(scene,blockers,collision){
   let innDoor,interior;
   for(const plan of buildings){
     const house=group(scene,plan.x,plan.z);house.rotation.y=plan.yaw;house.name='Westmere '+plan.id;
-    const point=house.localToWorld(cottage(house,plan,lamps,collision));
-    if(plan.enterable){innDoor=new InnDoor(house,collision);interior=innCamera(house)}
+    const point=house.localToWorld(cottage(house,plan,glass,collision));
+    if(plan.enterable){innDoor=new InnDoor(house,collision);house.userData.shell.door=innDoor;innDoor.layer.building=house.userData.shell;innDoor.layer.part='door';interior=innCamera(house)}
     for(let k=0;k<3;k++){const puff=shape(scene,ball,'#d9d6c6',point.x,point.y,point.z,.2,.2,.2);puff.castShadow=false;smoke.push({puff,point,k})}
   }
   const tower=group(village,towerLot.x,towerLot.z);
-  shape(tower,pole,'#cdbd9e',0,7,0,6,14,6);
+  const towerDrum=shape(tower,pole,'#cdbd9e',0,7,0,6,14,6);
   beam(tower,0,14.18,0,6.2,.36,6.2);
   for(const x of [-2.72,2.72])for(const z of [-2.72,2.72])beam(tower,x,15.80,z,.27,2.9,.27);
-  shape(tower,spike,'#477878',0,18.55,0,4.45,2.90,4.45);
+  const towerRoof=shape(tower,spike,'#477878',0,18.55,0,4.45,2.90,4.45);
+  collision.buildings.push(closedLandmark(towerLot,[towerDrum,towerRoof]));
   beam(tower,0,1.05,2.99,1.04,2.10,.14);
   for(const [x,z] of lampPosts){
     const post=group(staticProps,x,z);beam(post,0,1.05,0,.14,2.10,.14);
@@ -41,10 +44,10 @@ export function settle(scene,blockers,collision){
     shape(stall,ball,lamps,1,2.2,.64,.18,.25,.18);
   }
   const camp=group(staticProps,6,22);
-  for(let i=0;i<9;i++)shape(camp,ball,'#998c77',Math.cos(i*.7)*.67,.15,Math.sin(i*.7)*.67,.24,.19,.23);
+  for(let i=0;i<9;i++)shape(camp,boulder,rockMaterial('#8f877a'),Math.cos(i*.7)*.67,.15,Math.sin(i*.7)*.67,.24,.19,.23);
   const flame=shape(camp,spike,lamps,0,.48,0,.4,1,.4);
   const trailFire=group(staticProps,-27,-7);
-  for(let i=0;i<8;i++)shape(trailFire,ball,'#998c77',Math.cos(i*.79)*.57,.13,Math.sin(i*.79)*.57,.22,.16,.21);
+  for(let i=0;i<8;i++)shape(trailFire,boulder,rockMaterial('#8f877a'),Math.cos(i*.79)*.57,.13,Math.sin(i*.79)*.57,.22,.16,.21);
   shape(trailFire,spike,lamps,0,.42,0,.37,.84,.37);
   for(const fire of [camp,trailFire]){
     for(const x of [-.63,.63])beam(fire,x,.61,0,.1,1.22,.1);
@@ -86,8 +89,9 @@ export function settle(scene,blockers,collision){
   return {rune,innDoor,interior,update(t,night){
     innDoor.update(t);
     lamps.emissive.set('#ffad54');lamps.emissiveIntensity=.12+night*1.7;
+    glass.emissiveIntensity=night*1.5;
     for(const material of innDoor.house.userData.windowLights??[]){
-      material.emissive.copy(lamps.emissive);material.emissiveIntensity=lamps.emissiveIntensity;
+      material.emissive.copy(glass.emissive);material.emissiveIntensity=glass.emissiveIntensity;
     }
     flame.scale.y=.82+.17*Math.sin(t*11);floating.position.y=48+Math.sin(t*.27)*.75;falls.scale.x=1.6+.15*Math.sin(t*3);
     for(const {puff,point,k} of smoke){const f=(t*.32+k/3)%1;puff.position.copy(point);puff.position.x+=f*f*1.1;puff.position.y+=f*2;puff.scale.setScalar(.32*Math.sin(Math.PI*f))}

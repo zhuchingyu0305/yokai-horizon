@@ -38,9 +38,23 @@ export function life(scene,collision,door){
       shape(g,pole,'#806955',s*.11,1.77,.5,.06,.43,.08).rotation.z=-s*.38;
     }
   }
-  let previous=0;
-  return {npc,villagers,update(t,hour,day){
+  let previous=0,distantPeriod;
+  return {npc,villagers,update(t,hour,day,distant=false){
     const dt=Math.max(0,Math.min(.045,t-previous));previous=t;
+    if(distant){
+      const phase=hour<6||hour>=21?'night':hour>=17?'evening':'day',period=day+'-'+phase;
+      if(distantPeriod!==period){
+        distantPeriod=period;
+        for(const v of people.villagers){
+          const d=v.userData,def=d.def,[x,z]=(phase==='evening'&&def.eveningSpot)||(phase==='night'&&def.home)||def.spot;
+          v.position.set(x,height(x,z),z);const support=collision.floor(v.position,.3);if(support)v.position.y=support.point.y;
+          v.visible=(phase!=='night'||def.behavior==='patrol')&&(def.shop!=='traveler'||day%3===0);
+          Object.assign(d,{phase,path:[],wait:0,arrived:false,vx:0,vz:0});
+        }
+      }
+      return;
+    }
+    distantPeriod=null;
     people.update(dt,t,hour,day,npc.userData.target);
     birds.forEach((b,i)=>{const a=t*.16+i*.72;b.position.set(Math.cos(a)*14,8+i*.2+Math.sin(a*3),Math.sin(a)*11);b.rotation.y=-a;b.children.forEach((w,j)=>w.rotation.z=(j?1:-1)*Math.sin(t*7+i)*.55)});
     butterflies.forEach((b,i)=>{const a=t*.7+i,x=6+Math.sin(a)*3+i*.28,z=22+Math.cos(a)*2;b.position.set(x,height(x,z)+1+Math.sin(t*2+i)*.27,z);b.children.forEach((w,j)=>w.rotation.z=(j?1:-1)*Math.sin(t*12+i))});

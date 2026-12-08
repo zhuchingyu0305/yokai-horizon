@@ -71,7 +71,7 @@ export class OrbitInput {
   }
   rotate(dx,dy){
     const gain=cfg.radiansPerPixel*this.sensitivity;
-    this.player.yaw-=dx*gain;
+    this.player.yaw-=dx*gain;this.player.lastLook=performance.now();
     this.player.pitch=MathUtils.clamp(this.player.pitch+dy*gain*(this.invertY?-1:1),cfg.minPitch,cfg.maxPitch);
   }
   resetBehind(){

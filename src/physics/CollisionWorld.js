@@ -4,16 +4,18 @@ import {MeshBVH} from 'three-mesh-bvh';
 export const STEP=.30, WALKABLE=Math.SQRT1_2;
 const down=new T.Vector3(0,-1,0);
 const matrix=new T.Matrix4(),v=new T.Vector3(),near=new T.Vector3(),onAxis=new T.Vector3(),normal=new T.Vector3();
+const escapeRays=[new T.Vector3(.98,.09,.14).normalize(),new T.Vector3(-.37,.19,.91).normalize(),new T.Vector3(-.57,.23,-.79).normalize()];
 const bounds=new T.Box3(),axis=new T.Line3(),ray=new T.Ray();
 
 export class CollisionWorld{
   constructor(scene){
-    this.scene=scene;this.parts=new Map();this.layers=[];this.actors=new Map();
+    this.buildings=[];this.scene=scene;this.parts=new Map();this.layers=[];this.actors=new Map();
     this.probes=new T.Group();this.probes.visible=false;scene.add(this.probes);
     this.debug=new T.Group();this.debug.visible=false;scene.add(this.debug);
   }
   addMesh(mesh,kind='solid'){
-    if(typeof kind==='object')kind=kind.climbable?'climb':'solid';
+    if(typeof kind==='object')kind=kind.climbable===false?'noClimb':'climb';
+    if(mesh.userData.climbable===false)kind='noClimb';
     mesh.updateWorldMatrix(true,false);
     const g=mesh.geometry,pos=g.attributes.position,idx=g.index;
     let array=this.parts.get(kind);if(!array)this.parts.set(kind,array=[]);
@@ -29,7 +31,8 @@ export class CollisionWorld{
   finish(){
     for(const [kind,positions] of this.parts){
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-      this.layers.push({kind,g,bvh:new MeshBVH(g),offset:new T.Vector3()});
+      const [type,id,part]=kind.split(':');
+      this.layers.push({kind:type,building:id?this.buildings.find(b=>b.plan.id===id):null,part,g,bvh:new MeshBVH(g),offset:new T.Vector3()});
     }
     this.parts.clear();
   }
@@ -42,6 +45,7 @@ export class CollisionWorld{
   toggle(){
     if(!this.debug.children.length){
       for(const layer of this.layers){
+        if(layer.streamed)continue;
         const lines=new T.LineSegments(new T.WireframeGeometry(layer.g),new T.LineBasicMaterial({color:layer.kind==='climb'?'#ffa748':'#53dce3',transparent:true,opacity:.55}));
         lines.onBeforeRender=()=>{lines.material.opacity=layer.enabled===false?0:.55;lines.position.copy(layer.offset);lines.updateMatrixWorld()};lines.frustumCulled=false;this.debug.add(lines);
       }
@@ -53,17 +57,34 @@ export class CollisionWorld{
     this.debug.visible=!this.debug.visible;this.probes.visible=this.debug.visible;
     for(const obj of this.actors.keys())obj.userData.debugCapsule.visible=this.debug.visible;
   }
-  cast(origin,dir,max=Infinity,groundOnly=false){
+  cast(origin,dir,max=Infinity,groundOnly=false,filter=null){
     let best=null;
     for(const l of this.layers){
-      if(l.enabled===false)continue;
+      if(l.enabled===false||(filter&&!filter(l)))continue;
       ray.origin.copy(origin).sub(l.offset);ray.direction.copy(dir);
       const hit=l.bvh.raycastFirst(ray,groundOnly?T.FrontSide:T.DoubleSide,0,max);
       if(hit&&(!best||hit.distance<best.distance)){best=hit;hit.point.add(l.offset);hit.kind=l.kind;hit.layer=l}
     }
     return best;
   }
+  climbCast(origin,dir,max){
+    return this.cast(origin,dir,max,true,l=>l.kind!=='interior');
+  }
   floor(p,raise=.02){const origin=new T.Vector3(p.x,p.y+raise,p.z);return this.cast(origin,down,Infinity,true)}
+  embedded(obj,foot){
+    // A capsule wholly inside a thick closed mesh can miss every triangle.
+    // From its middle, the first faces in several directions are then exit faces.
+    const mid=foot.clone();mid.y+=this.actors.get(obj).h*.5;
+    return this.layers.some(layer=>{
+      if(layer.enabled===false||layer.kind==='terrain')return false;
+      ray.origin.copy(mid).sub(layer.offset);
+      return escapeRays.every(dir=>{
+        ray.direction.copy(dir);
+        const hit=layer.bvh.raycastFirst(ray,T.DoubleSide,0,32);
+        return hit&&hit.face.normal.dot(dir)>.005;
+      });
+    });
+  }
   canStand(obj,foot,includeActors=true,stepClearance=0,ignoreLayer=null){
     const {r,h}=this.actors.get(obj)??{r:.35,h:1.7};
     for(const layer of this.layers){

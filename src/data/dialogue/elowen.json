@@ -17,7 +17,7 @@
           }
         },
         {
-          "text": "The {place:Drowned Archive} lies beyond {place:Hollowroot Wood}.",
+          "text": "The {place:Drowned Archive} lies north-west, where the old stones meet the edge of {place:Hollowroot Wood}.",
           "gesture": "nod",
           "emotion": "worried",
           "when": {
@@ -92,7 +92,7 @@
     "accepted": {
       "lines": [
         {
-          "text": "Follow the old road into {place:Hollowroot Wood}. May the lanterns guide you.",
+          "text": "Follow the old stones north-west, toward {place:Hollowroot Wood}. May the lanterns guide you.",
           "gesture": "bow",
           "emotion": "happy"
         }
@@ -110,7 +110,7 @@
     "gate": {
       "lines": [
         {
-          "text": "Cross the little bridge east of my tower. Beyond {place:Hollowroot Wood}, look for the blue stones at the foot of the hill.",
+          "text": "Take the lane behind the inn and head north-west. Before the trees of {place:Hollowroot Wood}, look for the blue stones at the foot of the hill.",
           "gesture": "wave",
           "emotion": "happy"
         }

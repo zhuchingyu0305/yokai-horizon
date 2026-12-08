@@ -3,11 +3,12 @@ import {crownvale} from '../data/crownvale.js';
 import {lookoutQuest} from '../data/questGuidance.js';
 import {glyph} from './journalIcons.js';
 import {itemIcon,clearItemTip} from './itemIcons.js';
+import {keycap,KeyHints,uiSound} from './components/index.js';
 
 const quests=[crownvale.quest,lookoutQuest];
 const tabs=[['story','Main Story','star'],['side','Side Quests','gem'],['daily','Commissions/Daily','daily'],['completed','Completed','check']];
 const el=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls;if(text!==undefined)node.textContent=text;return node};
-function button(cls,label,fn){const b=el('button',cls);b.type='button';b.setAttribute('aria-label',label);b.onclick=fn;return b}
+function button(cls,label,fn){const b=el('button',cls);b.type='button';b.dataset.quiet='';b.setAttribute('aria-label',label);b.onclick=fn;return b}
 export function rewardTiles(quest){
   const group=el('div','journal-rewards');
   const {crowns,materials,weapon}=quest.reward;
@@ -35,14 +36,14 @@ export class QuestJournal{
     this.host=el('section','quest-journal');this.host.setAttribute('role','dialog');this.host.setAttribute('aria-modal','true');this.host.setAttribute('aria-label','Quest Log');this.host.tabIndex=-1;host.append(this.host);
     this.folded.delete(this.categoryKey+'|'+last.region);this.g.audio.pageTurn();this.render();this.host.focus({preventScroll:true});
   }
-  close(next='play',after){
+  close(next=this.m.subBack==='pause'?'pause':'play',after){
     if(this.closing)return;this.closing=true;this.g.audio.pageTurn();clearItemTip();
     const anim=this.host.animate([{opacity:1,scale:'1'},{opacity:0,scale:'.986'}],{duration:185,fill:'forwards'});
     anim.onfinish=()=>{this.closing=false;this.m.show(next);after?.()};
   }
-  choose(q){this.selected=q;this.render()}
+  choose(q){if(q!==this.selected)uiSound('move');this.selected=q;this.render()}
   switchTab(id){
-    this.categoryKey=id;
+    if(id!==this.categoryKey)uiSound('move');this.categoryKey=id;
     const entries=quests.filter(q=>this.category(q)===id);
     this.selected=entries.find(q=>q.id===this.state.last)??entries[0];this.render();
   }
@@ -71,8 +72,12 @@ export class QuestJournal{
       const b=button('journal-tab '+id,name,()=>this.switchTab(id));b.setAttribute('aria-pressed',String(id===this.categoryKey));
       b.append(glyph(icon),el('span','',name),el('small','',String(quests.filter(q=>this.category(q)===id).length)));nav.append(b);
     }
-    const close=button('journal-close','Close Quest Log',()=>this.close());close.append(el('kbd','','L / Esc'),' Close');
-    header.append(title,nav,close);host.append(header);
+    const prev=keycap('Q','ui-tab-hint'),next=keycap('E','ui-tab-hint');prev.onclick=()=>this.key('q');next.onclick=()=>this.key('e');
+    const tabsRow=el('div','journal-tabbar');tabsRow.append(prev,nav,next);
+    header.append(title,tabsRow);host.append(header);
+    const q0=this.selected,canTrack=q0&&!this.done(q0);
+    const hints=KeyHints([{keys:['Esc'],label:this.m.subBack==='pause'?'Back':'Close',action:()=>{uiSound('back');this.close()}},{keys:['↑','↓'],label:'Quests'},canTrack&&{keys:['T'],label:this.g.guidance.tracked===q0.id?'Untrack':'Track',action:()=>this.track()}]);
+    hints.el.classList.add('journal-hints');
     const body=el('div','journal-body'),list=el('aside','journal-list'),entries=quests.filter(q=>this.category(q)===this.categoryKey);
     body.append(list);host.append(body);
     for(const region of new Set(entries.map(q=>q.region))){
@@ -97,8 +102,9 @@ export class QuestJournal{
     }
     if(!this.selected){
       list.append(el('p','journal-empty-list','No entries'));
-      const empty=el('section','journal-empty');empty.append(glyph(tabs.find(t=>t[0]===this.categoryKey)[2]),el('h2','',this.categoryKey==='completed'?'No completed quests':'No active commissions'));body.append(empty);return;
+      const empty=el('section','journal-empty');empty.append(glyph(tabs.find(t=>t[0]===this.categoryKey)[2]),el('h2','',this.categoryKey==='completed'?'No completed quests':'No active commissions'));body.append(empty);host.append(hints.el);return;
     }
+    host.append(hints.el);
     const q=this.selected;body.append(this.details(q));
     if(this.state.last!==q.id||this.badge(q)){
       this.state.last=q.id;this.state.seen[q.id]=this.revision(q);this.g.save();
@@ -130,7 +136,7 @@ export class QuestJournal{
     scroll.append(timeline,el('h3','journal-rule','Rewards'),rewardTiles(q));sheet.append(scroll);
     if(!done){
       const actions=el('footer','journal-actions');
-      const add=(name,icon,fn,cls='')=>{const b=button(cls,name,fn);b.append(glyph(icon),name);actions.append(b)};
+      const add=(name,icon,fn,cls='')=>{const b=button(cls,name,()=>{uiSound('confirm');fn()});b.append(glyph(icon),name);actions.append(b)};
       const tracked=this.g.guidance.tracked===q.id;
       add(tracked?'Tracking':'Track',tracked?'check':'track',()=>this.track(),'journal-primary');
       add('Navigate','nav',()=>{if(!tracked)this.g.guidance.track(q.id);this.close('play',()=>this.g.guidance.trigger())});

@@ -50,15 +50,16 @@ export function innCamera(house){
   const groups=house.children.filter(g=>['roof','front','left','right','back','loft'].includes(g.name));
   const floor=house.position.y+.18;
   return {
-    weight(p){
+    weight(p,inside){
+      if(inside!==house.userData.shell)return 0;
       const q=localPoint(inn,p);
       if(p.y>floor+5.8||p.y<floor-1)return 0;
       const depth=Math.min(6-Math.abs(q.x),7-q.z,7+q.z);
       if(depth<0&&(Math.abs(q.x)>1.3||q.z<7))return 0;
       return T.MathUtils.smoothstep(depth,-1.65,.35);
     },
-    update(dt,p,eye){
-      const weight=this.weight(p),q=localPoint(inn,eye);
+    update(dt,p,eye,inside){
+      const weight=this.weight(p,inside),q=localPoint(inn,eye);
       const fade={roof:weight,loft:weight*(1-T.MathUtils.smoothstep(p.y-floor,.3,2.8))*T.MathUtils.smoothstep(eye.y-floor,2.45,2.9),
         front:weight*T.MathUtils.smoothstep(q.z,6.1,7),back:weight*T.MathUtils.smoothstep(-q.z,6.1,7),
         left:weight*T.MathUtils.smoothstep(-q.x,5.1,6),right:weight*T.MathUtils.smoothstep(q.x,5.1,6)};

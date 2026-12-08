@@ -4,10 +4,11 @@ import {glyph} from './journalIcons.js';
 import {maskPortrait} from './maskPortrait.js';
 import {ConversationShot} from './conversationShot.js';
 import {crownvale} from '../data/crownvale.js';
+import {uiSound} from './components/index.js';
 
 const files=import.meta.glob('../data/dialogue/*.json',{eager:true,import:'default'});
 const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n};
-function button(label,fn){const b=el('button','',label);b.type='button';b.onclick=e=>{e.stopPropagation();fn()};return b}
+function button(label,fn){const b=el('button','',label);b.type='button';b.dataset.quiet='';b.onclick=e=>{e.stopPropagation();fn()};return b}
 function chunks(text){
   const parts=[];let last=0;
   for(const tag of text.matchAll(/\{(place|quest|item|character):([^}]+)\}/g)){
@@ -34,7 +35,7 @@ export class Dialogue{
     npc.userData.vx=npc.userData.vz=npc.userData.turnIntent=0;
     this.root=el('section','conversation');this.root.setAttribute('aria-label','Conversation with '+npc.name);this.root.tabIndex=-1;
     this.root.onclick=e=>{if(!e.target.closest('button,.dialog-history'))this.step()};
-    this.root.onwheel=e=>{if(this.choicesActive&&!this.logOpen){e.preventDefault();if(performance.now()>=(this.wheelAt||0)){this.select(this.selected+Math.sign(e.deltaY));this.wheelAt=performance.now()+130}}};
+    this.root.onwheel=e=>{if(this.choicesActive&&!this.logOpen){e.preventDefault();if(performance.now()>=(this.wheelAt||0)){this.select(this.selected+Math.sign(e.deltaY),true);this.wheelAt=performance.now()+130}}};
     this.box=el('article','dialog-box');this.root.append(this.box);
     for(let n=0;n<4;n++)this.box.append(el('i','dialog-corner corner-'+n));
     const plate=el('header','dialog-name'),portrait=el('span','dialog-portrait'),img=new Image();this.portrait=img;
@@ -67,17 +68,17 @@ export class Dialogue{
   }
   showChoices(){
     this.options=this.node.choices.filter(c=>this.allowed(c));this.choicesActive=true;this.selected=0;this.hint.hidden=true;
-    this.readyAt=performance.now()+Math.max(300,170+32*this.options.length);
+    this.readyAt=performance.now()+Math.max(650,320+40*this.options.length);
     this.options.forEach((o,i)=>{
       const b=button('',()=>{this.select(i);this.step()});b.className='dialog-choice';b.style.setProperty('--order',i);
       b.dataset.used=String(this.visited.has(this.def.dialogue+'/'+o.label));b.append(el('kbd','','F'),glyph(o.icon),el('span','',o.label));
-      b.onpointerenter=()=>this.select(i);b.onfocus=()=>this.select(i);this.choiceList.append(b);
-    });this.select(0);
+      b.onpointerenter=()=>this.select(i,true);b.onfocus=()=>this.select(i);this.choiceList.append(b);
+    });const fresh=this.options.findIndex(o=>!this.visited.has(this.def.dialogue+'/'+o.label));this.select(Math.max(0,fresh));
   }
-  select(i){this.selected=(i+this.options.length)%this.options.length;Array.from(this.choiceList.children).forEach((b,j)=>b.setAttribute('aria-current',String(j===this.selected)))}
+  select(i,sound=false){const next=(i+this.options.length)%this.options.length;if(sound&&next!==this.selected)uiSound('move');this.selected=next;Array.from(this.choiceList.children).forEach((b,j)=>b.setAttribute('aria-current',String(j===this.selected)))}
   choose(){
     const option=this.options[this.selected],g=this.g;
-    this.visited.add(this.def.dialogue+'/'+option.label);g.audio.click();
+    this.visited.add(this.def.dialogue+'/'+option.label);uiSound('confirm');
     if(option.action==='shop'){this.m.sell=false;this.close('shop');return}
     if(option.action==='leave'){this.close();return}
     if(option.action==='accept'&&g.quest.stage===0){g.quest.start();g.save()}
@@ -104,7 +105,7 @@ export class Dialogue{
     if(e.repeat||this.held.has(e.code||e.key))return;this.held.add(e.code||e.key);
     if(k==='escape')this.close();
     else if(k==='f'||k===' '){this.step()}
-    else if(this.choicesActive&&!this.logOpen&&['w','s','arrowup','arrowdown'].includes(k))this.select(this.selected+(['w','arrowup'].includes(k)?-1:1));
+    else if(this.choicesActive&&!this.logOpen&&['w','s','arrowup','arrowdown'].includes(k))this.select(this.selected+(['w','arrowup'].includes(k)?-1:1),true);
   }
   toggleLog(){
     if(this.closing)return;this.logOpen=!this.logOpen;this.logButton.setAttribute('aria-expanded',String(this.logOpen));

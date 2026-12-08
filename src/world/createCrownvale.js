@@ -11,14 +11,15 @@ import {settle} from '../environment/settlement.js';
 import {landscape} from '../vegetation/meadow.js';
 import {life} from '../npc/life.js';
 import {drift} from '../vfx/drift.js';
-import {shape,box,pole,spike,paint,ball} from '../shaders/palette.js';
+import {shape,box,pole,spike,paint,ball,boulder,rockMaterial} from '../shaders/palette.js';
 
+import {WorldStream} from '../terrain/WorldStream.js';
 export function createCrownvale(scene){
   const ground=terrain(scene),cameraBlockers=new T.Group();
   scene.add(cameraBlockers);
   const collision=new CollisionWorld(scene);collision.addMesh(ground,'terrain');
   const sights=detours(scene,collision);
-  const features=landmarks(scene,cameraBlockers);
+  const features=landmarks(scene,cameraBlockers,collision);
   const sunDirection=new T.Vector3();
   const light=daylight(scene,sunDirection),water=waterways(scene,collision,sunDirection),grass=landscape(scene,collision);
   cameraBlockers.userData.trees=grass.solids;
@@ -48,16 +49,17 @@ export function createCrownvale(scene){
   collision.addTree(chest,'solid');for(const r of runeStones)collision.addMesh(r.root,'climb');
   let lookoutChest;
   for(const {x,z,size} of outlookRocks){
-    const rock=shape(scene,ball,'#97a18d',x,height(x,z)+size[1]*.5,z,...size);
+    const rock=shape(scene,boulder,rockMaterial('#8d9284'),x,height(x,z)+size[1]*.5,z,...size);
     collision.addMesh(rock,surfaces.rock);
   }
   collision.finish();
+  const stream=new WorldStream(scene,collision,ground.material);
   const peak=collision.floor(new T.Vector3(19,80,38)).point;
   lookoutChest=shape(scene,box,'#b88954',peak.x,peak.y+.25,peak.z,.72,.5,.52);
   collision.movingBox(lookoutChest);
-  collision.movingBox(sights.shrine.gate);
+  collision.movingBox(sights.shrine.gate).kind='noClimb';
   for(const person of [people.npc,...people.villagers])collision.body(person,.29,1.6*person.scale.y);
-  return {animateWater:water,lookoutChest,innDoor:town.innDoor,interior:town.interior,people:[people.npc,...people.villagers],collision,shrine:sights.shrine,ground,cameraBlockers,chest,herb,lever,seal,runeStones,orbs,npc:people.npc,grass,
+  return {sky:light.skyScene,sunDir:light.sunDir,stream,animateWater:water,lookoutChest,innDoor:town.innDoor,interior:town.interior,people:[people.npc,...people.villagers],collision,shrine:sights.shrine,ground,cameraBlockers,chest,herb,lever,seal,runeStones,orbs,npc:people.npc,grass,
     sampleHeight:floorHeight,enemyDefs:crownvale.encounters,
     surface(x,z,support){
       if(Math.abs(x-15)<8.2&&Math.abs(z+6)<1.55)return 'wood';
@@ -67,7 +69,7 @@ export function createCrownvale(scene){
     },
     update(t,camera,p,shrineOpen,hour=10,day=0){
       sights.update(t,shrineOpen);
-      const night=light(t,p,hour,people.villagers);features(t,night);water(t);grass.update(t,p);town.update(t,night);town.rune.emissiveIntensity=.55+night*2;seal.material.emissiveIntensity=Math.max(.55+night*2,runeStones.every(r=>r.lit)?3:0);for(const r of runeStones)r.mark.material.emissiveIntensity=r.lit?3:.5+night;people.update(t,hour,day);particles(t,night);
+      const night=light(t,p,hour,people.villagers);features(t,night);water(t);grass.update(t,p);town.update(t,night);town.rune.emissiveIntensity=.55+night*2;seal.material.emissiveIntensity=Math.max(.55+night*2,runeStones.every(r=>r.lit)?3:0);for(const r of runeStones)r.mark.material.emissiveIntensity=r.lit?3:.5+night;people.update(t,hour,day,Math.max(Math.abs(p.x),Math.abs(p.z))>=250);particles(t,night);
       orbs.forEach((o,i)=>{o.mesh.rotation.y=t;o.mesh.position.y=height(o.x,o.z)+1.2+.2*Math.sin(t*2+i)});
     }};
 }

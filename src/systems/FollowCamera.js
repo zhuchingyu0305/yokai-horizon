@@ -4,6 +4,7 @@ import {cameraConfig as config} from '../data/cameraConfig.js';
 const {damp, clamp} = MathUtils;
 const up = new Vector3(0,1,0);
 
+import {waterSurface} from '../terrain/waterBodies.js';
 export class FollowCamera {
   constructor(camera, root, collision) {
     this.camera=camera;
@@ -55,7 +56,8 @@ export class FollowCamera {
     focus.z=damp(focus.z,target.z,config.horizontalSharpness,dt);
     focus.y=damp(focus.y,this.height,config.verticalSharpness,dt);
 
-    const angle=player.yaw-this.yaw;
+    const orbitYaw=player.debugView<3?player.player.rotation.y+[0,Math.PI/2,Math.PI][player.debugView]:player.yaw;
+    const angle=orbitYaw-this.yaw;
     this.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*(-Math.expm1(-config.orbitSharpness*dt));
     this.pitch=damp(this.pitch,player.pitch,config.orbitSharpness,dt);
     const horizontal=Math.cos(this.pitch);
@@ -64,12 +66,14 @@ export class FollowCamera {
     const orbit=config.orbit;
     const targetZoom=clamp(player.zoom*scale,orbit.minDistance,orbit.maxDistance);
     this.zoom=damp(this.zoom,targetZoom,orbit.zoomSharpness,dt);
-    const indoor=this.interior?.weight(player.player.position)??0;
-    const requested=MathUtils.lerp(this.zoom,Math.min(2.2,this.zoom),indoor);
+    const indoor=this.interior?.weight(player.player.position,player.safety?.inside)??0;
+    this.indoorBlend=damp(this.indoorBlend??indoor,indoor,12,dt);
+    const requested=MathUtils.lerp(this.zoom,Math.min(2.2,this.zoom),this.indoorBlend);
     const distance=this.boomDistance(requested,dt);
     camera.position.copy(focus).addScaledVector(direction,distance);
     this.probe.copy(focus).addScaledVector(direction,requested);
-    this.interior?.update(dt,player.player.position,this.probe);
+    this.interior?.update(dt,player.player.position,this.probe,player.safety?.inside);
+    if(player.water?.active)camera.position.y=Math.max(camera.position.y,(waterSurface(player.player.position.x,player.player.position.z)??0)+.16);
     camera.lookAt(focus);
     if(this.shakeTime>0){
       const progress=1-this.shakeTime/config.shake.duration;

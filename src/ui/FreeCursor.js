@@ -1,7 +1,8 @@
 import {Raycaster,Vector2,Vector3} from 'three';
 import {clearItemTip} from './itemIcons.js';
 
-const bindings={AltLeft:'Left Alt',Tab:'Tab',Backquote:'Backquote',KeyG:'G'};
+export const cursorKeys={AltLeft:'Left Alt',Tab:'Tab',Backquote:'Backquote',KeyG:'G'};
+const bindings=cursorKeys;
 export class FreeCursor {
   constructor(menus){
     this.menus=menus;

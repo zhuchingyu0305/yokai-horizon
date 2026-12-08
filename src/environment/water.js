@@ -2,21 +2,33 @@ import {riverSurface} from './riverSurface.js';
 import * as T from 'three';
 import {riverX,height} from '../terrain/region.js';
 import {shape,ball,box,random} from '../shaders/palette.js';
+import {reedPond} from '../terrain/frontiers.js';
+export function lakeOutcrop(scene,collision){
+  const rock=shape(scene,ball,'#8b9e93',38,.7,56,1.8,3,1.8);collision.addMesh(rock);return rock;
+}
 export function waterways(scene,collision,sunDirection){
+  lakeOutcrop(scene,collision);
   const {material:water,time}=riverSurface(sunDirection);
   // Sample the riverbed on the same terrain used by physics. The water extends
   // under both banks so the terrain, rather than a straight mesh edge, cuts the shore.
-  function basin(rows,columns,surfaceY,point){
-    const positions=[],depth=[],indices=[];
+  function basin(rows,columns,surfaceY,point,current=()=>[0,0]){
+    const positions=[],depth=[],flow=[],indices=[];
     for(let i=0;i<=rows;i++)for(let j=0;j<=columns;j++){
-      const [x,z]=point(i,j);positions.push(x,surfaceY,z);depth.push(surfaceY-height(x,z));
+      const [x,z]=point(i,j);positions.push(x,surfaceY,z);depth.push(surfaceY-height(x,z));flow.push(...current(i,j,x,z));
       if(i&&j){const d=i*(columns+1)+j,b=d-columns-1;indices.push(b-1,d-1,b,d-1,d,b)}
     }
     const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
-    geometry.setAttribute('bedDepth',new T.Float32BufferAttribute(depth,1));geometry.setIndex(indices);geometry.computeVertexNormals();
+    geometry.setAttribute('bedDepth',new T.Float32BufferAttribute(depth,1));geometry.setAttribute('flow',new T.Float32BufferAttribute(flow,2));geometry.setIndex(indices);geometry.computeVertexNormals();
     const mesh=new T.Mesh(geometry,water);mesh.receiveShadow=true;scene.add(mesh);
   }
-  basin(446,12,-.22,(i,j)=>{const z=i-223;return [riverX(z)+(j-6)*1.2,z]});
+  basin(12,48,reedPond.level,(i,j)=>{const a=j*Math.PI/24,r=1.3*i/12;
+    return [reedPond.x+reedPond.rx*r*Math.cos(a),reedPond.z+reedPond.rz*r*Math.sin(a)]});
+  basin(16,64,0,(i,j)=>[(j/64-.5)*1700,590+i*17],()=>[.08,.12]);
+  // River current follows the channel and slows toward the banks.
+  basin(446,12,-.22,(i,j)=>{const z=i-223;return [riverX(z)+(j-6)*1.2,z]},(i,j,x,z)=>{
+    const dx=(riverX(z+1)-riverX(z-1))/2,l=Math.hypot(dx,1),speed=.95*Math.sqrt(Math.max(0,1-Math.abs(j-6)/6.5));
+    return [dx/l*speed,1/l*speed];
+  });
   basin(23,96,-.215,(ring,segment)=>{
     const a=segment*Math.PI/48,r=ring/23;
     return [38+23*r*Math.cos(a),46+31*r*Math.sin(a)];

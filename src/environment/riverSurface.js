@@ -1,40 +1,50 @@
 import * as T from 'three';
 
-// Keep Three's lighting, shadows, fog and color pipeline on every quality setting.
+// Physically based water: sky reflections come from the baked environment, the sun glint from the
+// directional light. The shader adds flowing multi-octave ripples, depth absorption and shoreline foam.
+// Each vertex carries `bedDepth` (water above the bed) and `flow` (downstream velocity in m/s).
 export function riverSurface(sunDirection){
   const time={value:0};
-  const material=new T.MeshPhongMaterial({color:0xffffff,specular:0xffe7bc,shininess:82,side:T.DoubleSide});
+  const material=new T.MeshStandardMaterial({transparent:true,depthWrite:false,color:0xffffff,roughness:.05,metalness:0,side:T.DoubleSide,envMapIntensity:1.15});
   material.onBeforeCompile=shader=>{
     shader.uniforms.waterTime=time;shader.uniforms.skySun={value:sunDirection};
-    shader.vertexShader='attribute float bedDepth;varying float waterDepth;varying vec3 riverPoint;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
-      waterDepth=bedDepth;riverPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
-    shader.fragmentShader=`varying float waterDepth;varying vec3 riverPoint;uniform float waterTime;uniform vec3 skySun;
-      vec2 ripple(vec2 p,vec2 k,float rate,float amplitude){
-        return k*(amplitude*cos(dot(p,k)-waterTime*rate));
+    shader.vertexShader='attribute float bedDepth;attribute vec2 flow;varying float waterDepth;varying vec3 riverPoint;varying vec2 waterFlow;\n'+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+      waterDepth=bedDepth;waterFlow=flow;riverPoint=(modelMatrix*vec4(transformed,1.)).xyz;`);
+    shader.fragmentShader=`varying float waterDepth;varying vec3 riverPoint;varying vec2 waterFlow;uniform float waterTime;uniform vec3 skySun;
+      float wHash(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+      float wNoise(vec2 p){vec2 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);
+        return mix(mix(wHash(i),wHash(i+vec2(1,0)),u.x),mix(wHash(i+vec2(0,1)),wHash(i+vec2(1,1)),u.x),u.y);}
+      const mat2 turn=mat2(.8,.6,-.6,.8);
+      float waves(vec2 p){
+        vec2 drift=waterFlow*waterTime;float t=waterTime;
+        float h=wNoise(p*.5-drift*.45+vec2(t*.04,0.))*.5;p=turn*p;drift=turn*drift;
+        h+=wNoise(p*1.3-drift*1.05+vec2(0.,t*.09))*.27;p=turn*p;drift=turn*drift;
+        h+=wNoise(p*3.4-drift*1.6-vec2(t*.15))*.14;p=turn*p;drift=turn*drift;
+        h+=wNoise(p*8.1-drift*2.3+vec2(t*.21,-t*.17))*.09;
+        return h;
       }
     `+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-      vec2 p=riverPoint.xz;
-      float shallow=1.-smoothstep(.0,1.15,waterDepth);
-      float detail=1.-smoothstep(.055,.35,length(fwidth(p)));
-      vec2 slope=ripple(p,vec2(1.5,2.3),1.28,.028)+ripple(p,vec2(-3.3,1.1),1.8,.016);
-      slope+=detail*(ripple(p,vec2(6.3,4.8),2.6,.009)+ripple(p,vec2(-4.4,9.1),3.2,.004));
-      vec3 waterNormal=normalize(vec3(-slope.x,1.,-slope.y));
-      vec3 viewDir=normalize(cameraPosition-riverPoint);
-      float fresnel=.045+.82*pow(1.-max(0.,dot(waterNormal,viewDir)),4.);
-      vec3 reflection=reflect(-viewDir,waterNormal);
-      float day=smoothstep(-.16,.3,skySun.y);
-      float sunset=1.-smoothstep(.03,.48,abs(skySun.y));
-      vec3 horizon=mix(vec3(.075,.106,.19),vec3(.63,.81,.87),day);
-      horizon=mix(horizon,vec3(.94,.52,.30),sunset*.73);
-      vec3 sky=mix(horizon,mix(vec3(.018,.03,.09),vec3(.16,.43,.66),day),smoothstep(0.,.8,reflection.y));
-      float caustic=pow(.5+.5*sin(p.x*4.2+sin(p.y*3.2-waterTime*.7)+waterTime*.63),9.);
-      vec3 bed=mix(vec3(.012,.13,.16),vec3(.28,.43,.29),shallow)+caustic*shallow*detail*.046;
-      float foam=1.-smoothstep(.02,.15,abs(waterDepth-.12+.05*sin(p.y*3.+waterTime)+slope.y*.3));
-      diffuseColor.rgb=mix(bed,vec3(.62,.79,.70),foam*.58);
-    `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-      normal=normalize(mat3(viewMatrix)*waterNormal);`).replace('#include <opaque_fragment>',`
-      outgoingLight=mix(outgoingLight,sky,fresnel);
-      #include <opaque_fragment>`);
+      vec2 p=riverPoint.xz;float speed=clamp(length(waterFlow),0.,1.5);
+      float detail=1.-smoothstep(.08,.6,length(fwidth(p)));
+      float h0=waves(p),e=.05;
+      vec2 grad=vec2(waves(p+vec2(e,0.))-h0,waves(p+vec2(0.,e))-h0)/e;
+      float strength=mix(.06,.2,clamp(speed,0.,1.))*mix(.35,1.,detail);
+      vec3 waterNormal=normalize(vec3(-grad.x*strength,1.,-grad.y*strength));
+      float depth=max(waterDepth,0.);
+      // Beer-Lambert style absorption from a sunlit shallow bed to a cold deep channel.
+      vec3 body=mix(vec3(.17,.26,.19),vec3(.012,.075,.095),1.-exp(-depth*1.7));
+      float shore=1.-smoothstep(.0,.13,depth);
+      float churn=wNoise(p*5.5-waterFlow*waterTime*1.8)*.6+wNoise(p*12.+vec2(waterTime*.4,-waterTime*.3))*.4;
+      float foam=smoothstep(.5,.78,churn*shore*1.6)*.8;
+      vec2 along=speed>.01?normalize(waterFlow):vec2(0.,1.);
+      float streak=smoothstep(.7,.95,wNoise(vec2(dot(p,vec2(along.y,-along.x))*2.6,dot(p,along)*.35-waterTime*speed*1.2)))*clamp(speed,0.,1.)*.22*detail;
+      float white=clamp(foam+streak,0.,1.);
+      diffuseColor.rgb=mix(body,vec3(.74,.79,.77),white);
+      diffuseColor.a=clamp(mix(.42,.93,smoothstep(0.,1.1,depth))+white*.5,0.,1.);
+    `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      roughnessFactor=mix(roughnessFactor,.75,white);`
+    ).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+      normal=normalize(mat3(viewMatrix)*waterNormal);`);
   };
   return {material,time};
 }

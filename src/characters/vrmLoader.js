@@ -6,15 +6,17 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
 import {Motion} from './animationStateMachine.js';
 import {characterFiles} from './config.js';
+import {assets} from '../core/assets.js';
 
 const loader=new GLTFLoader().register(parser=>new VRMLoaderPlugin(parser));
 export function actor(name){
   const root=new T.Group();root.name=name;
   const wolf=name==='BriarWolf';
   const builtin='assets/characters/'+name+(wolf?'.glb':'.vrm');
-  root.userData.ready=loader.loadAsync(characterFiles[name]||builtin).catch(error=>{
+  const load=url=>assets.load('characters',url,buffer=>loader.parseAsync(buffer,''));
+  root.userData.ready=load(characterFiles[name]||builtin).catch(error=>{
     if(characterFiles[name]===builtin)throw error;
-    return loader.loadAsync(builtin);
+    return load(builtin);
   }).then(gltf=>{
     const vrm=gltf.userData.vrm,model=gltf.scene;
     if(vrm?.meta.metaVersion==='0')VRMUtils.rotateVRM0(vrm);
@@ -37,6 +39,7 @@ export function actor(name){
     const motion=new Motion(model,bone,wolf);const gait=vrm?new Locomotion(root,vrm,name):null;let age=root.id%11*.36;const previous=root.position.clone();
     const swordLayer=vrm?new SwordLayer(vrm.humanoid):null;
     root.userData.gait=gait;
+    const springs=root.userData.visualRoot?Array.from(vrm?.springBoneManager?.joints??[],j=>({j,gravity:j.settings.gravityPower,drag:j.settings.dragForce})):[];let buoyancy=0;
     const materials=new Set();model.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))if(m.emissive)materials.add(m)});
     root.userData.animate=(state,dt,target,serial)=>{
       age+=dt;
@@ -55,6 +58,11 @@ export function actor(name){
         exp?.setValue('blink',Math.max(0,1-Math.abs((age%3.9)-3.65)/.1));
         exp?.setValue('happy',state==='talk'?.55:0);exp?.setValue('aa',state==='talk'?Math.abs(Math.sin(age*9))*.78:0);
         exp?.setValue('angry',state==='heavy'||state.startsWith('combo')?.55:0);exp?.setValue('surprised',state==='hurt'?.9:0);
+        if(state.startsWith('swim')||buoyancy>.001){
+          buoyancy=T.MathUtils.damp(buoyancy,state.startsWith('swim')&&state!=='swimExit'?1:0,7,dt);
+          if(buoyancy<.001)buoyancy=0;
+          for(const {j,gravity,drag} of springs){j.settings.gravityPower=gravity*(1-buoyancy*1.22);j.settings.dragForce=T.MathUtils.lerp(drag,.7,buoyancy)}
+        }
         if(distant){vrm.humanoid.update();exp?.update()}else vrm.update(dt);
       }
       for(const m of materials)m.emissive.setHex(state==='hurt'?0x89392e:0);

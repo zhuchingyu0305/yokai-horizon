@@ -2,9 +2,10 @@ import {mill as millLot} from '../data/westmere.js';
 import {waterfall} from './waterfall.js';
 import * as T from 'three';
 import {height} from '../terrain/region.js';
-import {shape,box,ball,pole,spike,paint} from '../shaders/palette.js';
+import {shape,box,ball,pole,spike,paint,boulder,rockMaterial} from '../shaders/palette.js';
 
-export function landmarks(scene,blockers){
+import {closedLandmark} from '../physics/BuildingShell.js';
+export function landmarks(scene,blockers,collision){
   const hill=new T.Group();hill.position.set(-22,height(-22,-38),-38);blockers.add(hill);
   const archStone=paint('#827e76'),vine=paint('#719b60');
   // A barrel vault open at both ends lets the road continue under the ruins.
@@ -17,7 +18,8 @@ export function landmarks(scene,blockers){
     shape(hill,ball,vine,-2.85,3.6,-k*1.15,.72,.75,.8);
   }
   const mill=new T.Group();mill.position.set(millLot.x,height(millLot.x,millLot.z),millLot.z);blockers.add(mill);
-  shape(mill,pole,'#f0d9ae',0,3,0,5,6,5);shape(mill,spike,'#679294',0,7,0,3.4,2.4,3.4);
+  const drum=shape(mill,pole,'#f0d9ae',0,3,0,5,6,5),cap=shape(mill,spike,'#679294',0,7,0,3.4,2.4,3.4);
+  collision?.buildings.push(closedLandmark(millLot,[drum,cap]));
   shape(mill,box,'#91664e',0,1.05,2.51,1.04,2.10,.14);
   const rotor=new T.Group();mill.add(rotor);rotor.position.set(0,4.7,2.57);rotor.scale.setScalar(1.55);
   for(let k=0;k<4;k++){
@@ -25,7 +27,7 @@ export function landmarks(scene,blockers){
     shape(arm,box,'#83634d',0,1.15,0,.09,2.3,.1);shape(arm,box,'#f1d9a2',.24,1.55,0,.42,1.5,.05);
   }
   const cliffX=53,cliffZ=52,y=height(cliffX,cliffZ);
-  const cliff=shape(blockers,ball,'#acac91',cliffX,y+3,cliffZ,5,6,5);
+  const cliff=shape(blockers,boulder,rockMaterial('#9a9786'),cliffX,y+3,cliffZ,5,6,5);
   const falls=waterfall(scene,cliffX,cliffZ,cliff.position.y+6.03);
   const rainbow=[];
   for(const color of ['#ffc8a8','#ffe4aa','#b9e8ca','#aacfea']){
