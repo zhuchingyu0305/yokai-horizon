@@ -22,7 +22,8 @@ export class CombatSystem {
       root.userData.alert = false;
       root.userData.home = { x: definition.x, z: definition.z };
       root.userData.dead = false;
-      root.visible=!definition.night;scene.add(root);collision.body(root,.33,['wolf','boar','slime'].includes(definition.kind)?1.05:1.7);
+      root.userData.disguised=definition.kind==='tanuki';
+      root.visible=!definition.night;scene.add(root);collision.body(root,.33,root.userData.height??(['wolf','boar','slime'].includes(definition.kind)?1.05:1.7));
       return root;
     });
   }
@@ -31,6 +32,25 @@ export class CombatSystem {
     const data = enemy.userData;
     data.alert = false; data.returning = true; data.windup = 0; data.cooldown = 1;
     enemy.scale.setScalar(1);
+  }
+
+  // Kodama never fight. Walk up with the sword sheathed and one greets you once (onBefriend gives
+  // its gift); swing at one and it sinks into the roots for a while.
+  spirit(enemy,distance,withinReach,player,attacking,dt){
+    const data=enemy.userData,name=data.definition.name;
+    data.hidden=Math.max(0,(data.hidden||0)-dt);
+    if(attacking&&withinReach&&distance<3&&!data.hidden){data.hidden=6;this.ui.toast(`The ${name} sinks into the roots`)}
+    const sheathed=!['ready','drawing'].includes(player.userData.blade?.mode);
+    if(!data.befriended&&!data.hidden&&withinReach&&distance<2.2&&sheathed&&!attacking){
+      data.befriended=true;data.greet=1;this.ui.toast(`A ${name} rattles its head at you · it leaves a gift`);this.onBefriend?.(enemy);
+    }else if(!data.befriended&&!data.hidden&&distance<2.2&&!sheathed&&!data.warned){data.warned=true;this.ui.toast(`The ${name} trembles at your blade · sheathe it`)}
+    if(distance>4)data.warned=false;
+    data.greet=Math.max(0,(data.greet||0)-dt);
+    data.animate?.(data.hidden?'hide':data.greet>.9?'greet':'idle',dt,distance<8?player:null);
+  }
+  reveal(enemy){
+    const data=enemy.userData;data.disguised=false;data.alert=true;data.cooldown=1.1;
+    data.animate?.('reveal',0);this.ui.toast(`The kettle was a ${data.definition.name}!`);
   }
 
   // Called when the player falls: every living enemy forgets them and heads home.
@@ -60,6 +80,15 @@ export class CombatSystem {
       const dz = p.z - enemy.position.z;
       const distance = Math.hypot(dx, dz);
       const withinReach=Math.abs(p.y-enemy.position.y)<1.75;
+      if(definition.passive){this.spirit(enemy,distance,withinReach,player,attacking,dt);continue}
+      if(data.disguised){// tanuki: a kettle by the road until the player comes close or strikes it
+        data.animate?.('disguised',dt,player);
+        if(distance<3.2||(attacking&&withinReach&&distance<2.8))this.reveal(enemy);else continue;
+      }
+      if(data.stunned>0){// kappa with its dish spilled: reels in place
+        data.stunned-=dt;data.windup=0;data.vx=data.vz=0;enemy.scale.setScalar(1);data.animate?.('stunned',dt,player);
+        if(data.stunned<=0){data.cooldown=.8;this.ui.toast(`The ${definition.name} refills its dish`)}
+      }
       const support=this.collision.floor(enemy.position,.3);if(support)enemy.position.y=Math.max(support.point.y,enemy.position.y-dt*8);
       const strikeRange = definition.kind === 'wolf' ? 1.35 : 1.75;
       // Leash: give up when dragged too far from home or when the player outruns it, then walk back and recover.
@@ -69,7 +98,7 @@ export class CombatSystem {
       if(data.returning&&homeDistance<1){data.returning=false;data.health=definition.health;}
       if (!data.returning && distance < definition.aggro) data.alert = true;
 
-      const chasing=data.alert&&distance>strikeRange*.9;
+      const chasing=data.alert&&!(data.stunned>0)&&distance>strikeRange*.9;
       const tx=data.returning?homeDx:dx, tz=data.returning?homeDz:dz, td=data.returning?homeDistance:distance;
       const wanted=chasing?definition.speed:data.returning?definition.speed*1.3:0;
       data.vx=THREE.MathUtils.damp(data.vx||0,tx/(td||1)*wanted,10,dt);
@@ -82,9 +111,9 @@ export class CombatSystem {
       }
 
       data.hurt=Math.max(0,(data.hurt||0)-dt);
-      data.animate?.(data.hurt?'hurt':data.windup>0?'combo1':(data.alert&&distance>strikeRange)||data.returning?'run':'idle',dt,player);
+      if(!(data.stunned>0))data.animate?.(data.hurt?'hurt':data.windup>0?'combo1':(data.alert&&distance>strikeRange)||data.returning?'run':'idle',dt,player);
       data.cooldown -= dt;
-      if (withinReach && data.alert && distance <= strikeRange && data.windup <= 0 && data.cooldown <= 0) {
+      if (withinReach && data.alert && !(data.stunned>0) && distance <= strikeRange && data.windup <= 0 && data.cooldown <= 0) {
         data.windup = definition.kind === 'wolf' ? .38 : .58;
         data.cooldown = 99;
         this.ui.toast(`${definition.name} winds up · move or counter`);
@@ -113,13 +142,16 @@ export class CombatSystem {
 
       this.hitThisSwing.add(enemy);
       const comboDamage = [24, 27, 32][(player.userData.comboStep || 1) - 1];
-      const damage=(heavy?44:comboDamage)*this.damageMultiplier;
+      const damage=(heavy?44:comboDamage)*this.damageMultiplier*(data.stunned>0?1.5:1);
       data.health-=damage;data.hurt=.26;
+      const spills=definition.kind==='kappa'&&heavy&&!(data.stunned>0)&&data.health>0;
+      if(spills){data.stunned=2.6;data.windup=0;enemy.scale.setScalar(1)}
       this.collision.move(enemy,toEnemy.x*(heavy?.62:.26),toEnemy.z*(heavy?.62:.26),dt);
       this.onImpact?.(enemy,damage,heavy);
       this.ui.enemyHealth(data.health, definition.health, definition.name);
       this.ui.toast(data.health <= 0
         ? `${definition.name} defeated`
+        : spills ? `The water spills from the ${definition.name}'s dish · it reels!`
         : `${heavy ? 'Heavy' : 'Sword'} strike · ${definition.name}`);
       if (data.health <= 0) {
         data.dead = true;

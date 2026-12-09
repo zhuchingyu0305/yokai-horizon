@@ -22,6 +22,7 @@ async function boot(){
 
   const [{Game},{steps,loadTextures,reportFailures,loadInBackground}]=await loadingScreen.step('code',()=>Promise.all([import('./core/Game.js'),import('./core/bootSteps.js')]));
   const game=new Game();game.earlyTitle=early;
+  if(import.meta.env.DEV)window.__game=game;// dev server only: lets tests and the console reach the game
   await game.init(document.querySelector('#game'),phase=>phase==='save'&&!hasSave?Promise.resolve():loadingScreen.begin(phase));
   loadingScreen.end();
 

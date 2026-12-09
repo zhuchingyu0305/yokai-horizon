@@ -137,6 +137,24 @@
       "price": 12,
       "stamina": 0.5,
       "stock": 6
+    },
+    "Spirit Moss": {
+      "price": 12
+    },
+    "Lantern Paper": {
+      "price": 6
+    },
+    "Ghost Flame": {
+      "price": 30
+    },
+    "Kappa Scale": {
+      "price": 14
+    },
+    "Trickster Leaf": {
+      "price": 35
+    },
+    "Spirit Tea": {
+      "price": 18
     }
   }
 }

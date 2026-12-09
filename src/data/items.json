@@ -59,6 +59,11 @@
     "rarity": "rare",
     "description": "Restores full vitality."
   },
+  "Spirit Tea": {
+    "icon": "icons/spirit_tea.png",
+    "rarity": "uncommon",
+    "description": "Herbs steeped with kodama moss. Calms the heart and slowly mends wounds."
+  },
   "Torch": {
     "icon": "icons/torch.png",
     "rarity": "common",
@@ -108,6 +113,31 @@
     "icon": "icons/tough_hide.png",
     "rarity": "uncommon",
     "description": "Durable boar leather."
+  },
+  "Spirit Moss": {
+    "icon": "icons/spirit_moss.png",
+    "rarity": "uncommon",
+    "description": "Soft moss a kodama left at your feet. It smells of rain on old bark."
+  },
+  "Lantern Paper": {
+    "icon": "icons/lantern_paper.png",
+    "rarity": "common",
+    "description": "Torn washi from a lantern that wandered off on its own."
+  },
+  "Ghost Flame": {
+    "icon": "icons/ghost_flame.png",
+    "rarity": "rare",
+    "description": "A cold blue flame that will not go out. Merchants pay well for it."
+  },
+  "Kappa Scale": {
+    "icon": "icons/kappa_scale.png",
+    "rarity": "uncommon",
+    "description": "A slick green scale from a river kappa."
+  },
+  "Trickster Leaf": {
+    "icon": "icons/trickster_leaf.png",
+    "rarity": "rare",
+    "description": "The leaf a tanuki wears to change its shape. It still feels a little warm."
   },
   "Iron Longsword": {
     "icon": "icons/iron_longsword.png",

@@ -3,5 +3,9 @@
   "slime":[["Slime Gel",0.9,1,2,"common"],["Sweet Berry",0.4,1,2,"common"]],
   "boar":[["Boar Meat",0.8,1,2,"common"],["Tough Hide",0.5,1,1,"uncommon"]],
   "guardian":[["Ancient Gear",1,1,2,"rare"],["Glowing Core",0.22,1,1,"epic"],["Crowns",1,14,14,"common"]],
-  "bandit":[["Crowns",1,8,8,"common"],["Iron",0.5,1,2,"uncommon"]]
+  "bandit":[["Crowns",1,8,8,"common"],["Iron",0.5,1,2,"uncommon"]],
+  "kodama":[["Spirit Moss",1,1,2,"uncommon"]],
+  "lantern":[["Lantern Paper",0.9,1,2,"common"],["Ghost Flame",0.35,1,1,"rare"],["Crowns",1,4,9,"common"]],
+  "kappa":[["Kappa Scale",0.8,1,2,"uncommon"],["Fish",0.6,1,2,"common"],["Crowns",1,5,10,"common"]],
+  "tanuki":[["Trickster Leaf",1,1,1,"rare"],["Crowns",1,10,18,"common"]]
 }

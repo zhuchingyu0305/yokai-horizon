@@ -111,6 +111,15 @@ export function finishing(renderer,scene,camera){
   };
   // Low skips the composer, unless AO or bloom were switched on by hand.
   const direct=()=>level==='Low'&&!(features.ao===true)&&!(features.bloom===true);
+  // Every material the post passes own (full-screen quads, blur, AO and bloom materials), each on a
+  // tiny quad in a scene of its own, for compileAsync.
+  let passes=null;const passCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
+  const passScene=()=>{
+    const group=new T.Scene(),quad=new T.PlaneGeometry(1,1),seen=new Set();
+    const add=m=>{if(m?.isMaterial&&!seen.has(m)){seen.add(m);group.add(new T.Mesh(quad,m))}};
+    for(const pass of composer.passes){add(pass.fsQuad?.material);for(const v of Object.values(pass))[].concat(v).forEach(add)}
+    return group;
+  };
   const api={
     // Dynamic resolution: a factor on the quality preset's pixel ratio (the caller then resizes).
     renderScale(s){renderScale=s;renderer.setPixelRatio(ratio());composer.setPixelRatio(renderer.getPixelRatio())},
@@ -134,6 +143,22 @@ export function finishing(renderer,scene,camera){
       sharpen.uniforms.texel.value.copy(shader.uniforms.pixel.value);grade.uniforms.resolution.value.set(width,height);
     },
     environment,
+    // Shader warm-up for the variants the frame really draws. The scene renders into `source`, which
+    // makes three.js pick no tone mapping and linear output, so it must compile with that target
+    // bound: compiled against the screen, every program was a different variant and the first
+    // frame compiled them all again in one blocking stall (7 s on an M3 Pro). The passes' own
+    // materials compile too, for both an intermediate target and the screen (the last pass).
+    compileAsync(){
+      const target=renderer.getRenderTarget(),jobs=[];
+      if(direct())jobs.push(renderer.compileAsync(scene,camera));
+      else{
+        passes??=passScene();
+        renderer.setRenderTarget(source);jobs.push(renderer.compileAsync(scene,camera),renderer.compileAsync(passes,passCamera));
+        renderer.setRenderTarget(null);jobs.push(renderer.compileAsync(passes,passCamera));
+        renderer.setRenderTarget(target);
+      }
+      return Promise.all(jobs);
+    },
     render(){
       const now=performance.now();environment(api.sky,api.sunDir,now);
       grade.uniforms.time.value=now/1000;

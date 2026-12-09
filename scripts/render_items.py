@@ -83,6 +83,23 @@ def model(name):
     elif name in ('Iron','Hone Blade'):
         for x,y,z in [(-.24,0,0),(.18,.18,-.06)] if name=='Iron' else [(0,0,0)]:
             lathe([(-.2,0),(-.2,.66),(.16,.49),(.2,0)],steel if name=='Iron' else '#688699',(x,y,z),(0,35,0),(1,1,.55),4)
+    elif name=='Spirit Moss':
+        orb((0,-.1,0),(.62,.26,.5),'#6f9a63');orb((-.25,.05,.1),(.3,.2,.28),'#8bb87a');orb((.24,.02,-.05),(.28,.18,.26),'#7aa96b')
+        for x,z in [(-.3,.2),(.05,.3),(.3,.18)]:rod((x,.18,z),.02,.22,'#d9e8c4');orb((x,.3,z),(.05,.05,.05),'#f1f6e3')
+    elif name=='Lantern Paper':
+        lathe([(-.6,.001),(-.6,.55),(.6,.55),(.6,.001)],'#f2dcab',rot=(8,0,-18),scale=(1,1,.04),n=4)
+        for y in (-.3,0,.3):rod((0,y,.03),.02,1.4,'#8a5a3c',(0,0,72))
+    elif name=='Ghost Flame':
+        lathe([(-.55,.001),(-.45,.3),(-.1,.36),(.25,.22),(.7,.001)],'#8fd3f0',rot=(0,0,-8))
+        lathe([(-.4,.001),(-.3,.17),(0,.2),(.4,.001)],'#e6f8ff',(.02,-.08,.05),rot=(0,0,-8))
+    elif name=='Kappa Scale':
+        lathe([(-.5,.001),(-.25,.4),(.15,.48),(.5,.001)],'#5f9c6c',rot=(80,0,-20),scale=(1,1,.35),n=6)
+        lathe([(-.3,.001),(0,.22),(.3,.001)],'#a8d39a',(0,.08,.12),rot=(80,0,-20),scale=(1,1,.3),n=6)
+    elif name=='Trickster Leaf':
+        leaf((0,0,0),35,'#7fae5c',1.6);leaf((.05,.05,.05),35,'#a3c873',1.1);rod((-.5,-.42,0),.025,.45,brown,(0,0,40))
+    elif name=='Spirit Tea':
+        lathe([(-.45,.2),(-.4,.32),(.15,.42),(.2,.42),(.2,0)],'#c9b69a');orb((0,.17,0),(.4,.03,.4),'#8fbf7a')
+        orb((.12,.2,.05),(.08,.02,.06),'#5f8f55');torus((0,.18,0),.41,.04,cream)
     elif name=='Ancient Gear':
         torus((0,0,0),.45,.14,'#b58a50',(70,0,0))
         for i in range(10):
@@ -112,4 +129,7 @@ def render(name,path):
     for _,vs,col in sorted(tris,key=lambda tri:tri[0]):draw.polygon([tuple(p) for p in (vs-mid)*[k,-k]+256],fill=col+(255,))
     edge=Image.new('RGBA',im.size,'#493b42');edge.putalpha(im.getchannel('A').filter(ImageFilter.MaxFilter(11)));edge.alpha_composite(im)
     edge.resize((128,128),Image.Resampling.LANCZOS).save(path)
-for name,item in catalog.items():render(name,out/Path(item['icon']).name)
+import sys
+only=set(sys.argv[1:])  # item names to render; none = all
+for name,item in catalog.items():
+    if not only or name in only:render(name,out/Path(item['icon']).name)

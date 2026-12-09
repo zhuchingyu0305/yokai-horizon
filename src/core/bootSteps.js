@@ -41,7 +41,7 @@ export const steps={
   audio:report=>{prefetchAudio();return assets.until(['audio'],'download',p=>report(p.fraction,p.file,countText(p)))},
   shaders:async(game,report)=>{
     report(0,'materials · post-processing');
-    await game.renderer.compileAsync(game.scene,game.camera);
+    await game.post.compileAsync();
     game.post.render();// first frame through the post chain compiles its passes and shadow maps
   },
 };
@@ -59,7 +59,7 @@ export function loadInBackground(game){
     prefetchAudio();
     await assets.until(['characters'],'parse');
     await Promise.allSettled([audioJob]);
-    await game.renderer.compileAsync(game.scene,game.camera);
+    await game.post.compileAsync();
     game.backgroundDone=true;
   })();
 }
@@ -84,7 +84,7 @@ export async function finishLoading(game,beforeClose){
   await loadingScreen.step('place',()=>{game.world.stream.update(game.player.root.position);game.controller.followCamera.update(1/60,game.controller)});
   await loadingScreen.step('arrive',async report=>{
     await loadInBackground(game);
-    await game.renderer.compileAsync(game.scene,game.camera);
+    await game.post.compileAsync();
     game.post.render();report(1);
   });
   await loadingScreen.finish({beforeClose});
