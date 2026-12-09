@@ -4,7 +4,7 @@ export function waterWake(scene){
   const g=new T.RingGeometry(.87,1,32);g.rotateX(-Math.PI/2);
   const rings=Array.from({length:10},()=>{
     const mat=new T.MeshBasicMaterial({color:0xd5ffff,transparent:true,depthWrite:false});
-    const ring=new T.Mesh(g,mat);ring.visible=false;scene.add(ring);return ring;
+    const ring=new T.Mesh(g,mat);ring.visible=false;ring.renderOrder=2;scene.add(ring);return ring;// over the river (renderOrder 1)
   });
   let next=0;
   return {emit(p,splash){const y=waterSurface(p.x,p.z);if(y===null)return;

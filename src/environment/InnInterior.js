@@ -63,14 +63,19 @@ export function innCamera(house){
       const fade={roof:weight,loft:weight*(1-T.MathUtils.smoothstep(p.y-floor,.3,2.8))*T.MathUtils.smoothstep(eye.y-floor,2.45,2.9),
         front:weight*T.MathUtils.smoothstep(q.z,6.1,7),back:weight*T.MathUtils.smoothstep(-q.z,6.1,7),
         left:weight*T.MathUtils.smoothstep(-q.x,5.1,6),right:weight*T.MathUtils.smoothstep(q.x,5.1,6)};
+      // Only the parts between the camera and the player fade (eye beyond that wall, or above the
+      // roof/loft while the player is inside). A change of target must hold for a moment before the
+      // fade starts, so a camera grazing a wall plane does not pulse; then it eases over ~0.4 s.
       for(const g of groups){
-        const opacity=T.MathUtils.damp(g.userData.opacity??1,1-fade[g.name]*(g.name==='roof'||g.name==='loft'?1:.87),13,dt);
-        g.userData.opacity=opacity;g.visible=opacity>.012;
+        const u=g.userData,target=1-fade[g.name]*(g.name==='roof'||g.name==='loft'?1:.87);
+        if(u.target===undefined){u.target=target;u.opacity=target}
+        if(Math.abs(target-u.target)>.02){u.pending=(u.pending??0)+dt;if(u.pending>(target<u.target?.12:.3)){u.target=target;u.pending=0}}
+        else{u.target=target;u.pending=0}
+        const opacity=u.opacity=T.MathUtils.damp(u.opacity,u.target,7,dt);
+        g.visible=opacity>.02;
         if(!g.visible)continue;
-        for(const mesh of g.children){
-          mesh.material.opacity=opacity;mesh.material.transparent=opacity<.995;
-          mesh.material.depthWrite=!mesh.material.transparent;mesh.castShadow=opacity>.8;
-        }
+        const shadow=u.shadow=opacity>(u.shadow?.72:.88);// hysteresis: no shadow popping on/off at one value
+        for(const mesh of g.children){const f=mesh.material?.userData.fade;if(f)f.value=opacity;mesh.castShadow=shadow}
       }
     }
   };

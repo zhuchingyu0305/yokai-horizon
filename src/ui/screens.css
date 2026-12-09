@@ -93,3 +93,5 @@
 .gait-panel{border:0!important;border-radius:0!important;background:linear-gradient(160deg,#0a171bf2,#0d1f24e6)!important}
 .gait-panel button{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--ui-color-gold)}
 .gait-panel button:hover{color:var(--ui-color-bright)}
+.character-figure{position:relative}
+.character-figure .character-portrait{position:absolute;top:12px;left:12px;width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #d5b77a;background:#2a2230;box-shadow:0 2px 10px #0006}

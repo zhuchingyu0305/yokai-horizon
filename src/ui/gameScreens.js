@@ -11,6 +11,7 @@ import {items as tradeItems,shops} from '../systems/Trading.js';
 import {recipes} from '../systems/Provisions.js';
 import {maskPortrait} from './maskPortrait.js';
 import {crownvale} from '../data/crownvale.js';
+import {heroPortraits} from '../characters/config.js';
 
 // A row control that only shows something (keycaps, a value, a count).
 const Show=(...children)=>{const e=el('span','ui-show');e.append(...children);return {el:e}};
@@ -95,6 +96,8 @@ export class CreditsScreen extends Screen{
     list.push(OptionRow({label:'Birds and river',control:Action({text:'Thimras',onActivate:link('https://opengameart.org/content/park-ambiences')}),info:{title:'Park ambiences',desc:'Bird and river field recordings by Thimras, released under CC0 1.0.'}}));
     list.push(OptionRow({label:'Interface and ambience tones',control:Show(el('span','ui-muted','Synthesized in game')),info:{title:'Synthesized sound',desc:'Additional ambience and interface tones are generated live by the game. Thatched Villagers plays slightly slower in Westmere.'}}));
     list.push(OptionRow({label:'Music license',control:Action({text:attribution.license,onActivate:link(attribution.url)}),info:{title:attribution.license,desc:'Creative Commons Attribution 4.0 International.'}}));
+    list.push(SectionRow('Characters'));
+    list.push(OptionRow({label:'Akari',control:Show(el('span','ui-muted','Simpigon')),info:{title:'Akari',desc:'Akari VRM model © 2026 Simpigon, used under the VRM Public License 1.0. Not for redistribution or modification.'}}));
     this.rows(list,{onBack:()=>this.close()});this.frame.root.focus({preventScroll:true});
   }
   close(){this.leave(this.m.creditsBack||this.m.back||'title')}
@@ -159,7 +162,9 @@ export class CharacterScreen extends Screen{
       stat('Stamina',Math.round(g.controller.stamina*100)+' / 100','Spent by sprinting, dashing, climbing and swimming. Recovers when you rest your legs.'),
       stat('Weapon',g.hud.equipped,itemData[g.hud.equipped]?.description||'Your blade.'),
     ],{onBack:()=>this.leave('play'),onSelect:()=>{}});
-    const fig=el('figure','character-figure');fig.append(this.m.previewCanvas);this.frame.pane.replaceChildren(fig);
+    const fig=el('figure','character-figure');
+    if(heroPortraits[g.hero]){const face=el('img','character-portrait');face.src=heroPortraits[g.hero];face.alt=g.hero;fig.append(face)}
+    fig.append(this.m.previewCanvas);this.frame.pane.replaceChildren(fig);
     this.frame.root.focus({preventScroll:true});
   }
 }

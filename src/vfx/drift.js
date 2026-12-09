@@ -10,6 +10,6 @@ export function drift(scene){
     vec4 v=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp((48.+night*12.)/max(1.,-v.z),1.,5.);gl_Position=projectionMatrix*v;}`,
     fragmentShader:`uniform float night;varying float tint;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;
     gl_FragColor=vec4(mix(mix(vec3(.9,.65,.43),vec3(1.,.95,.76),tint),vec3(.8,1.,.44),night),1.-smoothstep(.12,.5,d));}`});
-  const motes=new T.Points(geo,mat);scene.add(motes);
+  const motes=new T.Points(geo,mat);motes.name='drift-motes';scene.add(motes);
   return (t,n)=>{mat.uniforms.time.value=t;mat.uniforms.night.value=n};
 }

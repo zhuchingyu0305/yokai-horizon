@@ -74,7 +74,7 @@ export class InteractionPrompts{
     p.project(game.camera);
     this.marker.hidden=Math.abs(p.x)>.96||Math.abs(p.y)>.94||Math.abs(p.z)>1;
     if(!this.marker.hidden){this.marker.style.left=(50+50*p.x)+'%';this.marker.style.top=(50-50*p.y)+'%'}
-    // Reserve the projected width of Ana's upper body, including close camera zoom.
+    // Reserve the projected width of Akari's upper body, including close camera zoom.
     const canvas=game.canvas,w=canvas.clientWidth,h=canvas.clientHeight;
     p.copy(game.controller.renderPosition);p.y+=1.1;p.applyMatrix4(game.camera.matrixWorldInverse);p.x+=.43;p.applyMatrix4(game.camera.projectionMatrix);
     const right=(p.x+1)*w/2+33,left=Math.max(.60*w,right);

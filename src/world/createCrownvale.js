@@ -27,7 +27,7 @@ export function createCrownvale(scene){
   const town=settle(scene,cameraBlockers,collision),people=life(scene,collision,town.innDoor),particles=drift(scene);
   const chest=new T.Group();chest.position.set(15,floorHeight(15,6),6);scene.add(chest);
   shape(chest,box,'#955b3c',0,.4,0,1.25,.8,.85);
-  for(const x of [-.4,.4])shape(chest,box,'#edbc63',x,.41,0,.12,.84,.88);
+  for(const x of [-.4,.4])shape(chest,box,'#edbc63',x,.425,0,.12,.83,.9);// straps 2.5 cm proud of the lid and front
   const herb=new T.Group();herb.position.set(7,height(7,-14),-14);scene.add(herb);
   for(let i=0;i<6;i++)shape(herb,spike,'#8de0c2',Math.sin(i)*.16,.35,Math.cos(i)*.16,.12,.7,.11).rotation.z=Math.sin(i)*.4;
   const lever=new T.Group();lever.position.set(-14,height(-14,-29),-29);scene.add(lever);
@@ -69,7 +69,7 @@ export function createCrownvale(scene){
     },
     update(t,camera,p,shrineOpen,hour=10,day=0){
       sights.update(t,shrineOpen);
-      const night=light(t,p,hour,people.villagers);features(t,night);water(t);grass.update(t,p);town.update(t,night);town.rune.emissiveIntensity=.55+night*2;seal.material.emissiveIntensity=Math.max(.55+night*2,runeStones.every(r=>r.lit)?3:0);for(const r of runeStones)r.mark.material.emissiveIntensity=r.lit?3:.5+night;people.update(t,hour,day,Math.max(Math.abs(p.x),Math.abs(p.z))>=250);particles(t,night);
+      const night=light(t,p,hour,people.villagers);features(t,night);water(t);grass.update(t,p,camera);/* camera: the eye position (Game passes camera.position) */town.update(t,night);town.rune.emissiveIntensity=.55+night*2;seal.material.emissiveIntensity=Math.max(.55+night*2,runeStones.every(r=>r.lit)?3:0);for(const r of runeStones)r.mark.material.emissiveIntensity=r.lit?3:.5+night;people.update(t,hour,day,Math.max(Math.abs(p.x),Math.abs(p.z))>=250);particles(t,night);
       orbs.forEach((o,i)=>{o.mesh.rotation.y=t;o.mesh.position.y=height(o.x,o.z)+1.2+.2*Math.sin(t*2+i)});
     }};
 }

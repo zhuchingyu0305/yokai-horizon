@@ -63,10 +63,6 @@
 .title-item.selected small{opacity:.6;transform:none}
 .title-item.chosen{text-shadow:0 0 26px #ffd998cc,0 0 2px #fff}
 
-.title-prompt{bottom:clamp(110px,22vh,240px);margin:0;font-size:clamp(17px,1.3vw,21px);letter-spacing:.32em;text-transform:uppercase;color:#f3ebddc0;
-  opacity:0;transition:opacity .45s ease;pointer-events:none}
-.title-screen.live:not(.awake) .title-prompt{opacity:1;animation:title-pulse 2.4s ease-in-out 1.8s infinite}
-.title-screen:not(.page-title) .title-prompt{display:none}
 
 .title-foot{bottom:clamp(16px,3.2vh,32px);font:12px/1 system-ui,sans-serif;letter-spacing:.08em;color:#8f8d88;white-space:pre}
 
@@ -77,7 +73,7 @@
 
 @media(max-width:650px){
   #world:is([data-screen=title],[data-screen=confirm],[data-screen=choose],[data-screen=quit]) #overlay{background:linear-gradient(90deg,#060f13e6,#0a181cb3 55%,#0c1c2066)}
-  .title-screen :is(header,.title-body,.title-foot,.title-prompt){left:26px;right:20px}
+  .title-screen :is(header,.title-body,.title-foot){left:26px;right:20px}
   .title-item.selected{transform:translateX(8px) scale(1.04)}
 }
 @media(max-height:520px){
@@ -117,8 +113,8 @@
 .title-screen.in-game .title-foot{display:none}
 
 /* ---- Title artwork backdrop (when public/assets/art/title_background.png is present) ---- */
-.title-art{position:absolute;inset:0;overflow:hidden;display:none;background:#10161b}
-#world.art-ready .title-art.on{display:block;animation:art-in 1.2s ease both}
+.title-art{position:absolute;inset:0;overflow:hidden;display:none;background:#1d1f3d}
+#world.art-ready .title-art.on{display:block;animation:art-in .4s ease both}
 #world.art-ready:not(.living) .title-art.on:not(.still) .title-art-frame{transform-origin:50% 45%;animation:art-zoom 20s ease-in-out infinite alternate}
 .title-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0;transition:opacity 1s ease}
 .title-fx.on{opacity:1}
@@ -126,6 +122,8 @@
    the painted logo stays on screen), as a real box: the sun glow can then be pinned to the painted sun at any screen shape. */
 .title-art-frame{position:absolute;width:max(100vw,177.78vh);height:max(100vh,56.25vw);
   left:calc((100vw - max(100vw,177.78vh))/2);top:calc((100vh - max(100vh,56.25vw))*.85)}
+/* Phones: the visible height (browser bars excluded), so the menu is never under the bottom bar. */
+@supports(height:100dvh){.title-art-frame{width:max(100vw,177.78dvh);height:max(100dvh,56.25vw);left:calc((100vw - max(100vw,177.78dvh))/2);top:calc((100dvh - max(100dvh,56.25vw))*.85)}}
 .title-art img{width:100%;height:100%;display:block}
 /* Soft glow pulse on the setting sun (painted at 41% / 33% of the artwork, behind the torii). */
 .title-sun{position:absolute;left:var(--sun-x,41.4%);top:var(--sun-y,33.3%);width:34%;aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
@@ -162,10 +160,40 @@
 #world.art-ready .title-screen:not(.in-game) .title-item.selected{color:var(--ink);transform:none}
 #world.art-ready .title-screen:not(.in-game) .title-item.selected .label::before{transform:none;opacity:1}
 #world.art-ready .title-screen:not(.in-game) .title-item.chosen{text-shadow:0 0 14px #fffbf2,0 0 4px #fff}
-#world.art-ready .title-screen .title-prompt{left:0;right:0;bottom:auto;top:calc(var(--art-top) + var(--art-h)*.915);text-align:center;
-  font:500 calc(var(--art-h)*.021)/1 var(--title-serif);letter-spacing:.32em;color:var(--ink);text-shadow:0 0 10px #fffbf2c0,0 0 3px #fffbf2}
 #world.art-ready .title-screen:not(.in-game) .title-foot{text-shadow:0 1px 2px #000a;color:#e8e2d6}
 @media(prefers-reduced-motion:reduce){.title-art,.title-sun{animation:none}}
 
 .title-living{position:absolute;inset:0;width:100%;height:100%;display:block}
 #world.living .title-sun{display:none}
+
+/* Startup: the page stays dark indigo until the artwork is decoded, then the scene and the menu
+   fade in together (one 0.4 s fade, no staggered items). */
+#world.title-wait #overlay{background:none}
+#world.title-wait .title-screen{visibility:hidden}
+.title-screen.first{animation:title-in .4s ease both}
+@keyframes title-in{from{opacity:0}}
+
+/* Start screen: the logo (painted in the artwork) and "Press Start" / "Tap to Start" at the bottom
+   center, pulsing between 50% and 100% with two twinkling sparks and a drifting petal. The menu is
+   hidden until the first key, click or tap; then the prompt fades out and the items fade in. */
+.title-prompt{left:0!important;right:0;bottom:max(clamp(28px,9vh,96px),calc(env(safe-area-inset-bottom) + 20px));margin:0;display:flex;justify-content:center;align-items:center;gap:18px;
+  font:500 clamp(16px,1.25vw + 6px,22px)/1 var(--title-serif);letter-spacing:.32em;text-transform:uppercase;color:#f3ebdd;pointer-events:none;
+  text-shadow:0 1px 2px #000c,0 0 16px #000a;animation:prompt-in .5s ease both}
+.title-prompt span{animation:prompt-pulse 2.4s ease-in-out .5s infinite;padding-left:.32em}
+.title-prompt .spark{position:relative;width:7px;height:7px;background:var(--title-gold);transform:rotate(45deg);box-shadow:0 0 8px #f2cf8c;animation:prompt-spark 2.4s ease-in-out infinite}
+.title-prompt .spark:last-of-type{animation-delay:1.2s}
+.title-prompt .petal{position:absolute;left:50%;top:-6px;width:9px;height:6px;border-radius:60% 40% 60% 40%;background:#f8c0cc;opacity:0;animation:prompt-petal 4.8s ease-in-out 1s infinite}
+.title-screen.awake .title-prompt{animation:prompt-out .35s ease forwards}
+.title-screen:not(.page-title) .title-prompt{display:none}
+#world.art-ready .title-screen:not(.in-game) .title-prompt{bottom:auto;top:min(calc(var(--art-top) + var(--art-h)*.9),calc(100dvh - 56px - env(safe-area-inset-bottom)));
+  color:var(--ink);text-shadow:0 0 10px #fffbf2c0,0 0 3px #fffbf2}
+#world.art-ready .title-screen:not(.in-game) .title-prompt .spark{background:var(--ink);box-shadow:0 0 8px #fffbf2}
+@keyframes prompt-in{from{opacity:0;transform:translateY(6px)}}
+@keyframes prompt-out{to{opacity:0;transform:translateY(4px)}}
+@keyframes prompt-pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes prompt-spark{0%,100%{transform:rotate(45deg) scale(.55);opacity:.5}50%{transform:rotate(45deg) scale(1.15);opacity:1}}
+@keyframes prompt-petal{0%{opacity:0;transform:translate(-120px,-10px) rotate(0)}15%{opacity:.9}85%{opacity:.7}100%{opacity:0;transform:translate(140px,14px) rotate(320deg)}}
+@media(prefers-reduced-motion:reduce){.title-prompt span,.title-prompt .spark,.title-prompt .petal{animation:none}}
+@supports(height:100dvh){#world.art-ready .title-screen:not(.in-game){--art-h:max(100dvh,56.25vw);--art-top:calc((100dvh - var(--art-h))*.85)}}
+/* Save-slot portrait beside Continue */
+.title-menu .save-portrait{position:absolute;left:-86px;top:50%;width:42px;height:42px;margin-top:-21px;border-radius:50%;object-fit:cover;border:1.5px solid #e9cf96;box-shadow:0 2px 8px #0007;pointer-events:none}

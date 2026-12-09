@@ -1,7 +1,8 @@
 // Speeds are world metres/second. A cycle includes both footfalls.
 // strideScale edits the captured travel and the corresponding ankle placement together.
 export const animationConfig = {
-  anaHeight: 1.6,
+  // Main hero: feet to top of the head, hair excluded.
+  heroHeight: 1.6,
   // Total peak-to-peak vertical travel in world metres.
   hipBob: {idle: 0, walk: .025, jog: .035, run: .045, sprint: .045},
   terrainIK: {fullSpeed: 1.4, fadeSpeed: 3, maxLower: .25, sharpness: 9},

@@ -15,6 +15,14 @@ float grainNoise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
              mix(mix(grainHash(i+vec3(0,0,1)),grainHash(i+vec3(1,0,1)),f.x),mix(grainHash(i+vec3(0,1,1)),grainHash(i+1.),f.x),f.y),f.z);}
 `;
 
+// Ordered 4x4 dither threshold in (0,1) for screen-door fades: opaque, depth-writing and sort-free,
+// unlike alpha blending. Two passes using `t<keep` and `t>=keep` cover every pixel exactly once.
+export const bayer4=`
+float bayer4(vec2 p){ivec2 q=ivec2(mod(p,4.));int i=q.x+q.y*4;
+  float m[16]=float[16](0.,8.,2.,10.,12.,4.,14.,6.,3.,11.,1.,9.,15.,7.,13.,5.);
+  for(int k=0;k<16;k++)if(k==i)return (m[k]+.5)/16.;return .5;}
+`;
+
 // World-space surface breakup, height fog and sun-side aerial scattering shared by every world material.
 export function haze(shader){
   shader.uniforms.sunDir=atmosphere.sunDir;shader.uniforms.sunTint=atmosphere.sunTint;

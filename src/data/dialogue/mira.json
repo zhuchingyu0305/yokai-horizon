@@ -4,7 +4,7 @@
     "welcome": {
       "lines": [
         {
-          "text": "There you are! The cart from {place:Greenwake Fields} finally made it through.",
+          "text": "There you are, {hero}! The cart from {place:Greenwake Fields} finally made it through.",
           "gesture": "nod",
           "emotion": "happy"
         },

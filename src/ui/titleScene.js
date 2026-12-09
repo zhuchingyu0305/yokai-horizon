@@ -112,7 +112,10 @@ export function createTitleScene(frame,flatImage){
       if(!parts.length)return false;
     }else{
       if(!flatImage)return false;
-      if(!flatImage.complete||!flatImage.naturalWidth)await new Promise(r=>{flatImage.addEventListener('load',r,{once:true});flatImage.addEventListener('error',r,{once:true})});
+      // decode() resolves once the image is downloaded and decoded, even inside a hidden container;
+      // waiting on 'load' alone can miss an event that already fired and leave the title empty.
+      if(!(flatImage.complete&&flatImage.naturalWidth))await flatImage.decode().catch(()=>flatImage.naturalWidth?null:new Promise(r=>{
+        flatImage.addEventListener('load',r,{once:true});flatImage.addEventListener('error',r,{once:true});setTimeout(r,8000)}));
       if(!flatImage.naturalWidth)return false;
       parts=[{name:'flat',image:flatImage,masks:[],alt:null}];
     }

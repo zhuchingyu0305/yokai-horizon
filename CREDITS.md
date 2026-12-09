@@ -22,3 +22,7 @@ Outdoor birds and the river use “park_ambience_birds” and “park_ambience_r
 Footsteps (footstep00, footstep03, footstep06), blade draw and swing (drawKnife2, knifeSlice2), coins (handleCoins2), page turns (bookFlip1), and branch creaks (creak2) use Kenney.nl’s [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects), released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). These excerpts were filtered and converted to mono PCM. Attribution is optional.
 
 Additional environmental ambience, wordless village voices, interface tones, and action effects are synthesized in the game.
+
+## Characters
+
+Akari, the main heroine, is the VRM model “Akari” © 2026 Simpigon, used under the [VRM Public License 1.0](https://vrm.dev/licenses/1.0/) (credit required; no redistribution or modification of the model file). Her HUD and save-slot portrait is rendered from that model.

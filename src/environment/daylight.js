@@ -43,9 +43,11 @@ export function daylight(scene,sunDirection=new T.Vector3()) {
   const sun=new T.DirectionalLight('#ffdea0',3);
   sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
   Object.assign(sun.shadow.camera,{left:-36,right:36,top:36,bottom:-36,near:1,far:160});
-  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.03;sun.shadow.bias=-.0003;sun.shadow.radius=3;sun.shadow.blurSamples=12;
+  // Tight 72 m box around the player; bias against acne on the low-poly roofs and terrain.
+  sun.shadow.camera.updateProjectionMatrix();sun.shadow.normalBias=.03;sun.shadow.bias=-.0005;sun.shadow.radius=3;sun.shadow.blurSamples=12;
+  const lightX=new T.Vector3(),lightY=new T.Vector3(),snapped=new T.Vector3(),worldUp=new T.Vector3(0,1,0);
   scene.add(ambient,sun,sun.target);
-  scene.fog=new T.FogExp2('#c5dfde',.0055);
+  scene.fog=new T.FogExp2('#c5dfde',.0048);
   const night=new T.Color('#364365'),dayColor=new T.Color('#c5dfde'),duskColor=new T.Color('#eab6ae');
   const skyDay=new T.Color('#e3f1fc'),skyNight=new T.Color('#839bc7'),earthDay=new T.Color('#b49b7f'),earthNight=new T.Color('#514e69');
   const lamps=[...lampPosts,[6,22],[-27,-7]].map(([x,z])=>new T.Vector3(x,height(x,z)+(z===22||x===-27?.9:1.98),z));
@@ -55,10 +57,17 @@ export function daylight(scene,sunDirection=new T.Vector3()) {
     const phase=(hour-6)*Math.PI/12, dir=sky.uniforms.sunDir.value.set(Math.cos(phase),Math.sin(phase),.38).normalize();
     const light=T.MathUtils.smoothstep(dir.y,-.16,.3);
     sky.uniforms.time.value=time;
-    sun.target.position.copy(player);sun.position.copy(player).addScaledVector(dir,dir.y<0?-75:75);
+    // Follow the player in whole shadow-map texels (in the light's own frame): a box sliding by
+    // fractions of a texel made every shadow edge crawl and shimmer as the player walked.
+    const toLight=snapped.copy(dir).multiplyScalar(dir.y<0?-1:1);
+    lightX.crossVectors(worldUp,toLight).normalize();lightY.crossVectors(toLight,lightX);
+    const texel=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x;
+    const px=player.dot(lightX),py=player.dot(lightY);
+    sun.target.position.copy(player).addScaledVector(lightX,Math.round(px/texel)*texel-px).addScaledVector(lightY,Math.round(py/texel)*texel-py);
+    sun.position.copy(sun.target.position).addScaledVector(toLight,75);
     sun.color.copy(dawn).lerp(noon,T.MathUtils.smoothstep(dir.y,.05,.52)).lerp(moon,1-light);
     ambient.color.copy(skyNight).lerp(skyDay,light);ambient.groundColor.copy(earthNight).lerp(earthDay,light);
-    sun.intensity=.25+light*2.9;ambient.intensity=.35+light*.35;scene.fog.density=.007-light*.0015;
+    sun.intensity=.25+light*2.9;ambient.intensity=.35+light*.35;scene.fog.density=.0065-light*.0017;// day .0048 (was .0055): mid-distance stays crisper
     const sources=[...lamps];for(const v of villagers)if(v.userData.lantern?.visible)sources.push(v.position.clone().add(new T.Vector3(0,1,0)));
     sources.sort((a,b)=>a.distanceToSquared(player)-b.distanceToSquared(player));
     pool.forEach((lamp,i)=>{lamp.position.copy(sources[i]);lamp.intensity=(1-light)*12});

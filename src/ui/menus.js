@@ -11,7 +11,7 @@ import {FreeCursor} from './FreeCursor.js';
 import {cameraConfig} from '../data/cameraConfig.js';
 import {GaitPanel} from './GaitPanel.js';
 import {itemIcon,clearItemTip} from './itemIcons.js';
-import {mainCharacter,playableCharacters} from '../characters/config.js';
+import {mainCharacter,playableCharacters,heroPortraits} from '../characters/config.js';
 import * as T from 'three';
 import {actor} from '../characters/vrmLoader.js';
 import {crownvale} from '../data/crownvale.js';
@@ -22,6 +22,7 @@ import {setUiAudio,dialogs,confirmDialog} from './components/index.js';
 import {SettingsScreen} from './settingsScreen.js';
 import {ControlsScreen,CreditsScreen,BagScreen,CharacterScreen,MapScreen,ShopScreen,CookingScreen,innScreen} from './gameScreens.js';
 import {keyContext} from '../core/keyBindings.js';
+import {input} from '../touch/device.js';
 import {TitleScreen} from './titleScreen.js';
 const subtitles={westmere:'The Warden’s watch',greenwake:'Along the old king’s road',hollowroot:'Beneath the briar canopy',archive:'The road beneath the hill'};
 function button(parent,text,action,primary=false){
@@ -30,7 +31,8 @@ function button(parent,text,action,primary=false){
 export class Menus{
   constructor(game){
     this.game=game;setUiAudio(game.audio);keyContext.playing=()=>this.page==='play'&&!dialogs.top;this.settings=new SettingsScreen(this);this.journal=new QuestJournal(this);this.dialogue=new Dialogue(this);this.host=document.querySelector('#world');this.overlay=document.querySelector('#overlay');
-    this.titleScreen=new TitleScreen(this);
+    // First start: the title screen already runs (EarlyTitle) and is shared, not rebuilt.
+    this.titleScreen=game.earlyTitle?.adopt(this)??new TitleScreen(this);
     this.groundDebug=document.createElement('pre');
     this.groundDebug.className='ground-debug';this.groundDebug.hidden=true;
     this.groundDebug.setAttribute('aria-label','Ground and animation diagnostics');
@@ -73,12 +75,14 @@ export class Menus{
     this.figure.userData.ready.then(()=>{
       const head=this.figure.userData.vrm?.humanoid.getRawBoneNode('head')?.getWorldPosition(new T.Vector3());
       const faceY=head?head.y+.07:1.64;
-      this.lens.position.set(.06,faceY+.04,.98);this.lens.lookAt(0,faceY,0);this.painter.render(this.studio,this.lens);document.querySelector('#portrait').src=this.previewCanvas.toDataURL();this.lens.position.set(0,1.06,4.25);this.lens.lookAt(0,1,0)});
+      this.lens.position.set(.06,faceY+.04,.98);this.lens.lookAt(0,faceY,0);this.painter.render(this.studio,this.lens);if(!heroPortraits[game.hero])document.querySelector('#portrait').src=this.previewCanvas.toDataURL();this.lens.position.set(0,1.06,4.25);this.lens.lookAt(0,1,0)});
+    if(heroPortraits[game.hero])document.querySelector('#portrait').src=heroPortraits[game.hero];
     document.querySelector('#hero-name').textContent=game.hero;
     const starting=sessionStorage.getItem('crownvale-start');sessionStorage.removeItem('crownvale-start');
-    this.show(starting?'play':'title');if(starting)game.hud.toast('WASD to move · F to interact · V — Show quest path',10000);
+    if(!game.earlyTitle)this.show(starting?'play':'title');if(starting)game.hud.toast(input.touch?'Left thumb to move · drag the right side to look · tap the glowing button to interact':'WASD to move · F to interact · V — Show quest path',10000);
   }
   key(e){
+    if(this.titleScreen.menus!==this)return;// the early title still owns input
     if(this.page==='talk'){this.dialogue.key(e);return}
     if(this.resting){e.preventDefault();e.stopImmediatePropagation();return}
     const swallow=()=>{e.preventDefault();e.stopImmediatePropagation()};
@@ -138,7 +142,8 @@ export class Menus{
     const next={i:'bag',b:'bag',m:'map',l:'quests',j:'quests'}[k];if(next&&(this.page==='play'||this.page===next)){e.preventDefault();e.stopImmediatePropagation();this.show(this.page==='play'?next:'play')}
   }
   fullscreen(){const job=document.fullscreenElement?document.exitFullscreen():this.host.requestFullscreen?.();job?.catch(()=>this.game.hud.toast('Fullscreen is unavailable in this browser view.'))}
-  show(page){
+  // reuse: take over the screen already shown (the early title) without rebuilding it.
+  show(page,{reuse=false}={}){
     clearItemTip();
     if(page!=='play'){this.gaitPanel.panel.hidden=true;this.groundDebug.hidden=true}
     const oldPage=this.page;if(oldPage==='masks')this.gallery.close();this.active?.dispose?.();this.active=null;dialogs.top?.close(false);
@@ -147,8 +152,8 @@ export class Menus{
     g.controller.keys.clear();g.controller.gripPressed=false;g.controller.clickAttack=false;g.controller.orbitInput.cancel();g.controller.queuedSkill=null;
     if(page!=='play'&&document.pointerLockElement)document.exitPointerLock();
     if(page!=='map')this.mapObjective=null;
-    this.overlay.replaceChildren();if(page==='masks'){this.gallery??=new MaskGallery(this);this.gallery.open(this.overlay);return}if(page==='talk'){this.dialogue.open(this.speaker,this.overlay);return}if(page==='quests'){this.journal.open(this.overlay);return}
-    if(this.titleScreen.owns(page)){this.titleScreen.open(page);return}
+    if(!reuse)this.overlay.replaceChildren();if(page==='masks'){this.gallery??=new MaskGallery(this);this.gallery.open(this.overlay);return}if(page==='talk'){this.dialogue.open(this.speaker,this.overlay);return}if(page==='quests'){this.journal.open(this.overlay);return}
+    if(this.titleScreen.owns(page)){if(!reuse)this.titleScreen.open(page);return}
     this.titleScreen.leave();this.titleScreen.backdropFor(page);// hide the title art as soon as play starts
     if(page==='play')this.subBack=null;
     if(page==='play'){g.canvas.focus({preventScroll:true});if(oldPage!=='talk')this.host.animate([{opacity:.35},{opacity:1}],{duration:330});return}
@@ -170,12 +175,25 @@ export class Menus{
   map(container){
     const canvas=document.createElement('canvas');canvas.width=920;canvas.height=560;canvas.className='map-sheet';container.append(canvas);
     const g=this.game,p=g.player.root.position;
+    // Touch: drag to pan, pinch to zoom; reset each time the map opens.
+    const view={x:0,z:0,zoom:1,scale:1},fingers=new Map(),origin={x:0,z:0};let pinch=null;
+    const redraw=()=>this.drawMap?.();
+    canvas.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;try{canvas.setPointerCapture(e.pointerId)}catch{}fingers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(fingers.size===2){const [a,b]=[...fingers.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,zoom:view.zoom}}});
+    canvas.addEventListener('pointermove',e=>{const f=fingers.get(e.pointerId);if(!f)return;
+      if(fingers.size>=2&&pinch){f.x=e.clientX;f.y=e.clientY;const [a,b]=[...fingers.values()];view.zoom=Math.min(8,Math.max(.4,pinch.zoom*(Math.hypot(a.x-b.x,a.y-b.y)||1)/pinch.d));redraw();return}
+      const px=canvas.width/2/canvas.clientWidth;// css px → map units
+      view.x-=(e.clientX-f.x)*px/view.scale;view.z-=(e.clientY-f.y)*px/view.scale;f.x=e.clientX;f.y=e.clientY;redraw()});
+    const lift=e=>{fingers.delete(e.pointerId);if(fingers.size<2)pinch=null};
+    canvas.addEventListener('pointerup',lift);canvas.addEventListener('pointercancel',lift);
     this.drawMap=()=>{
       const overview=!!this.mapOverview;
       const ctx=canvas.getContext('2d');ctx.resetTransform();ctx.clearRect(0,0,920,560);ctx.scale(2,2);
-      const center=(!overview&&this.mapObjective?.point)||{x:0,z:0};
+      const focus=(!overview&&this.mapObjective?.point)||origin;
+      if(focus!==view.focus){view.focus=focus;view.x=view.z=0}
+      const center={x:focus.x+view.x,z:focus.z+view.z};
       const points=[p,...g.guidance.path,g.guidance.target?.point].filter(Boolean);
-      const radius=overview?760:Math.max(40,...points.map(v=>Math.max(Math.abs(v.x-center.x),Math.abs(v.z-center.z))+5)),scale=125/radius;
+      const radius=(overview?760:Math.max(40,...points.map(v=>Math.max(Math.abs(v.x-focus.x),Math.abs(v.z-focus.z))+5)))/view.zoom,scale=125/radius;view.scale=scale;
       ctx.translate(230,140);ctx.scale(scale,scale);ctx.translate(-center.x,-center.z);
       if(overview){
         for(let z=-750;z<750;z+=50)for(let x=-750;x<750;x+=50){ctx.fillStyle=regionAt(x+25,z+25).color;ctx.fillRect(x,z,50,50)}
@@ -187,9 +205,9 @@ export class Menus{
       const known=crownvale.landmarks.filter(l=>g.discovered.has(l.id));for(const l of known){ctx.fillStyle='#f4ce81';ctx.fillRect(l.x-1,l.z-1,2,2);ctx.fillStyle='#fff1d1';ctx.font=(12/scale)+'px sans-serif';ctx.fillText(l.name,l.x+2,l.z-1)}
       drawGuide(ctx,g.guidance,scale,p);
       if(this.mapObjective){
-        ctx.save();ctx.translate(center.x,center.z);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffdb82';
+        ctx.save();ctx.translate(focus.x,focus.z);ctx.rotate(Math.PI/4);ctx.fillStyle='#ffdb82';
         ctx.fillRect(-4/scale,-4/scale,8/scale,8/scale);ctx.restore();
-        ctx.fillStyle='#fff4cf';ctx.font=12/scale+'px sans-serif';ctx.fillText(this.mapObjective.name,center.x+7/scale,center.z-6/scale);
+        ctx.fillStyle='#fff4cf';ctx.font=12/scale+'px sans-serif';ctx.fillText(this.mapObjective.name,focus.x+7/scale,focus.z-6/scale);
       }
       ctx.fillStyle='#9cffee';ctx.beginPath();ctx.arc(p.x,p.z,Math.max(2,2/scale),0,7);ctx.fill();
     };this.drawMap();

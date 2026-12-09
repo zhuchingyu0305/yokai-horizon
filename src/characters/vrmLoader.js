@@ -5,10 +5,24 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {VRMLoaderPlugin,VRMUtils} from '@pixiv/three-vrm';
 import {Motion} from './animationStateMachine.js';
-import {characterFiles} from './config.js';
+import {characterFiles,mainCharacter} from './config.js';
 import {assets} from '../core/assets.js';
 
+// Spring bones (hair, cloth) run within this distance of the camera target; set lower by the Mobile preset.
+export const springRange={value:45};
 const loader=new GLTFLoader().register(parser=>new VRMLoaderPlugin(parser));
+// Playable heroes: VRoid skirts collide only with the thighs and sleeves with nothing, so hands
+// sank into wide skirts and sleeves into the body. Skirt and coat-skirt joints also collide with
+// the forearms and hands; sleeves with the torso and thighs.
+function heroSpringColliders(vrm){
+  const manager=vrm?.springBoneManager;if(!manager)return;
+  const groups=[...manager.colliderGroups],pick=re=>groups.filter(g=>re.test(g.name??''));
+  const legs=pick(/UpperLeg/),arms=pick(/LowerArm|_Hand/),torso=pick(/Spine|UpperChest/);
+  for(const joint of manager.joints){
+    const extra=/Skirt/.test(joint.bone.name)?[...legs,...arms]:/Sleeve/.test(joint.bone.name)?[...legs,...torso]:null;
+    if(extra)joint.colliderGroups=[...new Set([...joint.colliderGroups,...extra])];
+  }
+}
 export function actor(name){
   const root=new T.Group();root.name=name;
   const wolf=name==='BriarWolf';
@@ -22,13 +36,19 @@ export function actor(name){
     if(vrm?.meta.metaVersion==='0')VRMUtils.rotateVRM0(vrm);
     model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false}});
     const mount=root.userData.visualRoot||root;
-    if(name==='Ana'||root.userData.visualRoot){
+    const hero=name===mainCharacter;
+    if(hero||root.userData.visualRoot)heroSpringColliders(vrm);
+    if(hero||root.userData.visualRoot){
       model.updateMatrixWorld(true);
       const bounds=new T.Box3().setFromObject(model,true);
-      const height=bounds.max.y-bounds.min.y;
+      // The hero's height is soles to the top of the head: leave out the hair mesh
+      // (fringe, ahoge, accessories), which stands above the scalp.
+      const body=new T.Box3();
+      if(hero)model.traverse(o=>{if(o.isMesh&&!/hair/i.test(o.name+' '+(o.parent?.name??'')))body.expandByObject(o,true)});
+      const height=(body.isEmpty()?bounds:body).max.y-bounds.min.y;
       if(Number.isFinite(height)&&height>0){
         const visual=new T.Group();
-        visual.scale.setScalar(name==='Ana'?animationConfig.anaHeight/height:1);
+        visual.scale.setScalar(hero?animationConfig.heroHeight/height:1);
         visual.position.y=-bounds.min.y*visual.scale.y;
         visual.add(model);mount.add(visual);
         root.userData.restHeight=height*visual.scale.y;
@@ -52,7 +72,7 @@ export function actor(name){
       if(vrm){
         gait.update(base,dt,target);swordLayer.update(state,dt,serial);root.userData.poseWeapon?.(dt);gait.steadyHead(base);
         root.userData.maskRig?.update(dt);
-        const distant=target&&root.position.distanceToSquared(target.position)>45**2;
+        const distant=target&&root.position.distanceToSquared(target.position)>springRange.value**2&&!root.userData.visualRoot;
         if(vrm.lookAt)vrm.lookAt.target=gait.gaze;
         const exp=vrm.expressionManager;
         exp?.setValue('blink',Math.max(0,1-Math.abs((age%3.9)-3.65)/.1));

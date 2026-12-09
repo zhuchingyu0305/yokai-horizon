@@ -19,7 +19,7 @@ export function waterways(scene,collision,sunDirection){
     }
     const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
     geometry.setAttribute('bedDepth',new T.Float32BufferAttribute(depth,1));geometry.setAttribute('flow',new T.Float32BufferAttribute(flow,2));geometry.setIndex(indices);geometry.computeVertexNormals();
-    const mesh=new T.Mesh(geometry,water);mesh.receiveShadow=true;scene.add(mesh);
+    const mesh=new T.Mesh(geometry,water);mesh.receiveShadow=true;mesh.renderOrder=1;scene.add(mesh);// transparent layers draw in a fixed order: river, then falls and wakes, then spray
   }
   basin(12,48,reedPond.level,(i,j)=>{const a=j*Math.PI/24,r=1.3*i/12;
     return [reedPond.x+reedPond.rx*r*Math.cos(a),reedPond.z+reedPond.rz*r*Math.sin(a)]});
@@ -35,12 +35,12 @@ export function waterways(scene,collision,sunDirection){
   });
   for(let i=-6;i<=6;i++){
     const x=15+i*.88,y=1.05+.6*Math.cos((x-15)*.273);
-    collision.addMesh(shape(scene,box,'#a68b67',x,y-.14,-6,.89,.28,3.1));
-    for(const side of [-1,1])collision.addMesh(shape(scene,box,'#d7c29c',x,y+.14,-6+side*1.5,.89,.55,.23));
+    collision.addMesh(shape(scene,box,'#a68b67',x,y-.14,-6,.86,.28,3.1));// 2 cm gaps between planks; rail ends no longer flush with plank ends
+    for(const side of [-1,1])collision.addMesh(shape(scene,box,'#d7c29c',x,y+.14,-6+side*1.5,.9,.55,.23));
   }
   for(const side of [-1,1]){
     const end=15+side*5.72;
-    for(let i=0;i<4;i++){const x=end+side*(.3+i*.6),y=T.MathUtils.lerp(1.09,height(x,-6), (i+1)/4);
+    for(let i=0;i<4;i++){const x=end+side*(.3+i*.6),y=T.MathUtils.lerp(1.09,height(x,-6)+.03,(i+1)/4);// last step 3 cm above the ground, not in its plane
       collision.addMesh(shape(scene,box,'#ac997e',x,y-.13,-6,.62,.26,2.8))}
   }
   const rand=random(614),fish=[];

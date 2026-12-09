@@ -26,6 +26,7 @@ export class FreeCursor {
       if(this.state!=='normal'){this.requestId++;this.setState('retry')}
     });
     this.canvas.addEventListener('pointerdown',e=>{
+      this.touched=e.pointerType==='touch';// no pointer lock or free cursor on touch screens
       if(e.button===0)this.gesture=this.state;
     },true);
     this.canvas.addEventListener('click',e=>this.click(e),true);
@@ -114,7 +115,7 @@ export class FreeCursor {
   }
   click(e){
     const gesture=this.gesture;this.gesture=null;
-    if(!this.available||e.button!==0)return;
+    if(!this.available||e.button!==0||this.touched)return;
     if(this.state==='free'&&gesture==='free'){
       this.x=e.clientX;this.y=e.clientY;
       const item=this.pick();

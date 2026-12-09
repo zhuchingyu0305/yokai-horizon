@@ -14,7 +14,7 @@ import {TraversalSafety} from './TraversalSafety.js';
 export class PlayerController {
   constructor(player, camera, canvas, bounds, sampleGround, collision) {
     this.player=player;this.camera=camera;this.canvas=canvas;this.bounds=bounds;this.sampleGround=sampleGround;this.collision=collision;this.followCamera=new FollowCamera(camera,player,collision);
-    this.water=new Swimming();this.wall=new SurfaceClimb();this.safety=new TraversalSafety(this);this.ledge=new LedgeTraversal(collision);this.keys=new Set();this.velocity=new THREE.Vector3();this.velocityY=0;this.onGround=false;this.yaw=0;this.pitch=cameraConfig.orbit.defaultPitch;
+    this.water=new Swimming();this.wall=new SurfaceClimb();this.safety=new TraversalSafety(this);this.ledge=new LedgeTraversal(collision);this.keys=new Set();this.analog={x:0,y:0,active:false};this.velocity=new THREE.Vector3();this.velocityY=0;this.onGround=false;this.yaw=0;this.pitch=cameraConfig.orbit.defaultPitch;
     this.attacking=0;this.heavy=false;this.attackDuration=.4;this.comboStep=0;this.comboWindow=0;this.attackId=0;this.steps=0;this.landings=0;
     const combatKeys={e:'h',r:'k'};
     this.handleDown=e=>{if(this.enabled===false)return;const key=combatKeys[e.key.toLowerCase()]||e.key.toLowerCase();if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(key))e.preventDefault();if(key==='f10'){e.preventDefault();if(!e.repeat){this.debugView=((this.debugView??-1)+1)%4;this.debugHeading=this.yaw;this.onDebugView?.(['Front','Side','Back','Free'][this.debugView])}return}if(key==='c'&&!e.repeat)this.gripPressed=true;if(!e.repeat&&key==='h')this.tapLight=true;if(!e.repeat&&key==='k')this.tapHeavy=true;this.keys.add(key);};
@@ -47,7 +47,7 @@ export class PlayerController {
 
   update(dt){
     if(this.seat){
-      if(['w','a','s','d',' '].some(k=>this.keys.has(k)))this.resetPresentation();
+      if(['w','a','s','d',' '].some(k=>this.keys.has(k))||this.analog.active)this.resetPresentation();
       else{
         const rig=this.player.userData,seat=this.seat;
         this.renderPosition.set(seat.x,seat.y-.40,seat.z);
@@ -92,6 +92,18 @@ export class PlayerController {
     const input=new THREE.Vector3();
     if(keys.has('w')||keys.has('arrowup'))input.add(forward);if(keys.has('s')||keys.has('arrowdown'))input.sub(forward);
     if(keys.has('d')||keys.has('arrowright'))input.add(right);if(keys.has('a')||keys.has('arrowleft'))input.sub(right);
+    // Touch joystick (x right, y forward, 0–1): direction from the stick, gait from how far it is
+    // pushed. Pushing forward also counts as W for wall climbing and ledge grabs.
+    let analogGait=null;
+    if(this.analog.active&&!input.lengthSq()){
+      const {x,y}=this.analog,amount=Math.min(1,Math.hypot(x,y));
+      if(amount>.12){
+        input.addScaledVector(forward,y).addScaledVector(right,x);
+        if(y>.38*amount)keys.add('w');if(y<-.7*amount)keys.add('s');
+        if(x>.7*amount)keys.add('d');if(x<-.7*amount)keys.add('a');
+        analogGait=amount<.45?'walk':amount<.8?'jog':null;
+      }
+    }
     const running=keys.has('shift')&&this.stamina>.025;if(input.lengthSq())input.normalize();
     if(this.ledge.update(this,keys,input,dt)){
       this.jumpHeld=keys.has(' ')||keys.has('space');this.clickAttack=this.gripPressed=this.tapLight=this.tapHeavy=false;
@@ -115,7 +127,7 @@ export class PlayerController {
     if(keys.has('q')&&!this.dashHeld&&this.stamina>.2){this.dash=.22;this.stamina-=.17;}this.dashHeld=keys.has('q');
     const surface=this.onGround?this.support:null;
     const uphill=surface?Math.max(0,-input.dot(surface.face.normal)):0;
-    const gait=keys.has('x')?'walk':running?'sprint':keys.has('z')?'jog':'run';
+    const gait=keys.has('x')?'walk':running?'sprint':keys.has('z')?'jog':analogGait||'run';
     const speed=(this.water.wade>.08?.58:1)*(this.dash>0?18:animationConfig.gaits[gait].speed*liveGait.movement)*(1-.22*uphill),acceleration=10;
     this.player.userData.turnIntent=0;
     this.velocity.x=THREE.MathUtils.damp(this.velocity.x,input.x*speed,acceleration,dt);

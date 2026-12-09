@@ -4,7 +4,7 @@
     "welcome": {
       "lines": [
         {
-          "text": "There’s room on the bench, if you’re staying a while.",
+          "text": "There’s room on the bench, {hero}, if you’re staying a while.",
           "gesture": "nod",
           "emotion": "happy"
         },

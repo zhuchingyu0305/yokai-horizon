@@ -28,12 +28,14 @@ import { FootstepEffects } from '../systems/FootstepEffects.js';
 import { HUD } from '../ui/HUD.js';
 
 import {waterWake} from '../environment/waterWake.js';
+import {TouchControls} from '../touch/TouchControls.js';
 export class Game {
   // Built in phases (await game.init(canvas,phase)) so the loading screen can report real progress.
   async init(canvas,phase=async()=>{}){
     await phase('renderer');
     this.canvas=canvas;this.scene=new THREE.Scene();this.camera=new THREE.PerspectiveCamera(54,1,.1,560);
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.6));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NeutralToneMapping;this.renderer.toneMappingExposure=1.3;
+    THREE.Texture.DEFAULT_ANISOTROPY=16;// every texture made from here on (three clamps to the GPU maximum): sharp at grazing angles
+    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true});this.renderer.setPixelRatio(Math.min(devicePixelRatio,2));this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFShadowMap;this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.NeutralToneMapping;this.renderer.toneMappingExposure=1.3;
     this.hud=new HUD();this.saved=migrateVillage(SaveSystem.load()||{});this.clock=new WorldClock(this.saved.time);this.villageHUD=new VillageHUD();await phase('world');this.world=createCrownvale(this.scene);this.hero=savedCharacter(this.saved);this.player=createPlayer(this.hero);this.scene.add(this.player.root);const px=this.saved.position?.x??crownvale.playerStart.x,pz=this.saved.position?.z??crownvale.playerStart.z;this.player.root.position.set(px,this.world.sampleHeight(px,pz),pz);this.effects=new FootstepEffects(this.scene);
     this.world.collision.body(this.player.root);this.controller=new PlayerController(this.player.root,this.camera,canvas,crownvale.bounds,this.world.sampleHeight,this.world.collision);if(Number.isFinite(this.saved.position?.y))this.player.root.position.y=Math.max(this.player.root.position.y,this.saved.position.y);this.controller.safety.restore(this.saved.indoorBuilding,this.saved.safeOutdoor);this.controller.followCamera.interior=this.world.interior;this.controller.yaw=this.saved.yaw??0;this.controller.resetPresentation();this.health=this.saved.health??100;this.inventory={crowns:this.saved.crowns??0,iron:this.saved.iron??0,herbs:this.saved.herbs??0};this.discovered=new Set(this.saved.discovered||['westmere']);this.outlookClaimed=!!this.saved.outlookClaimed;this.openedChest=!!this.saved.openedChest;this.gatheredHerb=!!this.saved.gatheredHerb;this.leverPulled=!!this.saved.leverPulled;this.puzzleIndex=this.saved.puzzleIndex??0;this.defeated=new Set(this.saved.defeated||[]);
     await phase('save');
@@ -42,12 +44,12 @@ export class Game {
     this.provisions=new Provisions(this,this.saved.provisions);
     const enemyDefs=this.world.enemyDefs.filter(e=>!this.defeated.has(e.id));this.combat=new CombatSystem(this.scene,enemyDefs,this.hud,enemy=>{this.provisions.roll(enemy);this.defeated.add(enemy.userData.definition.id);this.save();},damage=>this.takeDamage(damage),this.world.sampleHeight,this.world.collision);this.combat.damageMultiplier=this.quest.completed?1.35:1;this.controller.targetProvider=()=>this.combat.enemies.filter(e=>!e.userData.dead&&e.visible);this.hud.weapon(this.quest.completed?'Westmere Ironblade':'Roadside Sword');
     this.trading=new Trading(this,this.saved.trade);this.trading.equipped();
-    this.post=finishing(this.renderer,this.scene,this.camera);this.pacer=new FramePacer({onScale:scale=>{this.post.renderScale(scale);this.resize()}});this.post.sky=this.world.sky;this.post.sunDir=this.world.sunDir;
+    this.post=finishing(this.renderer,this.scene,this.camera);this.pacer=new FramePacer({onScale:scale=>{this.post.renderScale(scale);this.resize()}});this.pacer.renderInfo=()=>this.post.info();this.post.sky=this.world.sky;this.post.sunDir=this.world.sunDir;
     this.audio=new Soundscape(this);this.wake=waterWake(this.scene);
     this.controller.onWaterPulse=splash=>{this.wake.emit(this.player.root.position,splash);this.audio.splash(splash)};
     this.controller.onWaterRescue=()=>{this.health=Math.max(1,this.health-12);this.hud.health(this.health,this.healthMax);this.hud.toast('Recovered on shore');this.canvas.animate([{opacity:0},{opacity:1}],650);this.save()};
     this.controller.onDebugView=view=>this.hud.toast('F10 · '+view);this.player.root.userData.blade.onDraw=()=>{this.audio.draw()};this.controller.onGlideOpen=()=>this.audio.whoosh();this.glideHint=document.querySelector('#glide-hint');
-    this.graphics=new GraphicsSettings(this);this.region=new RegionHUD(canvas,level=>{this.post.quality(level);this.world.stream.radius={Low:1,Medium:2,High:3}[level]??2;this.graphics.apply(level);this.resize()});
+    this.graphics=new GraphicsSettings(this);this.region=new RegionHUD(canvas,level=>{this.post.quality(level);this.world.stream.radius={Low:1,Medium:2,High:3,Mobile:1}[level]??2;this.graphics.apply(level);this.resize()});
     this.shrineLights=new Set(this.saved.shrineLights||[]);
     for(const i of this.shrineLights)if(this.world.shrine.stones[i])this.world.shrine.stones[i].crystal.material.emissiveIntensity=2;
     this.wisps=new Set(this.saved.wisps||[]);
@@ -69,6 +71,7 @@ export class Game {
     window.addEventListener('blur',()=>{clearTimeout(this.holdTimer);this.fHeld=false});
     this.combat.onImpact=(enemy,damage,heavy)=>{this.audio.hit(heavy);this.hitStop=.05;this.hud.damage(enemy.position,this.camera,damage);if(heavy)this.controller.followCamera.impact(cameraConfig.shake.heavyHit)};
     this.hud.onGuardianDefeated=()=>{if(this.quest.stage>=1&&this.quest.stage<=2)this.hud.toast('The Archive guardian falls. The runes still sleep.');this.save();};
+    this.touch=new TouchControls(this);// phones and tablets (hidden until the screen is touched)
     return this;
   }
   makeInteractions(){const I=[];

@@ -3,11 +3,10 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
-import {SMAAPass} from 'three/addons/postprocessing/SMAAPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {FXAAShader} from 'three/addons/shaders/FXAAShader.js';
 
-// Display-referred finish: soft S-curve, split toning, vignette and a whisper of film grain.
+// Display-referred finish: soft S-curve, split toning, a light vignette and a faint grain (both
+// were stronger and read as softness: grain .014 → .005, vignette .42 → .26).
 const GradeShader={
   uniforms:{tDiffuse:{value:null},time:{value:0},resolution:{value:new T.Vector2(1,1)}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -18,16 +17,37 @@ const GradeShader={
       c=mix(c,c*c*(3.-2.*c),.16);
       float l=dot(c,vec3(.2126,.7152,.0722));
       c+=vec3(-.006,.004,.022)*(1.-l)+vec3(.022,.01,-.012)*l;
-      vec2 q=vUv-.5;c*=1.-dot(q,q)*.42;
-      c+=(hash(vUv*resolution+fract(time)*91.7)-.5)*.014;
+      vec2 q=vUv-.5;c*=1.-dot(q,q)*.26;
+      c+=(hash(vUv*resolution+fract(time)*91.7)-.5)*.005;
       gl_FragColor=vec4(clamp(c,0.,1.),1.);
     }`
 };
 
+// Contrast-adaptive sharpening (after AMD FidelityFX CAS): a 3x3 cross whose negative lobe weight
+// follows local contrast, so edges and texture detail firm up without halos on flat areas or
+// ringing on already-hard edges. amount 0..1 (Settings → Graphics → Sharpening, default 30%).
+const SharpenShader={
+  uniforms:{tDiffuse:{value:null},texel:{value:new T.Vector2(1,1)},amount:{value:.3}},
+  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 texel;uniform float amount;varying vec2 vUv;
+    vec3 at(float x,float y){return texture2D(tDiffuse,vUv+vec2(x,y)*texel).rgb;}
+    void main(){
+      vec3 a=at(-1.,1.),b=at(0.,1.),c=at(1.,1.),d=at(-1.,0.),e=at(0.,0.),f=at(1.,0.),g=at(-1.,-1.),h=at(0.,-1.),i=at(1.,-1.);
+      vec3 mn=min(min(min(d,e),min(f,b)),h);mn+=min(mn,min(min(a,c),min(g,i)));
+      vec3 mx=max(max(max(d,e),max(f,b)),h);mx+=max(mx,max(max(a,c),max(g,i)));
+      vec3 amp=sqrt(clamp(min(mn,2.-mx)/max(mx,1e-4),0.,1.));
+      vec3 w=amp*(-1./mix(8.,5.,clamp(amount,0.,1.)));
+      vec3 o=(b*w+d*w+f*w+h*w+e)/(1.+4.*w);
+      gl_FragColor=vec4(clamp(mix(e,o,step(.001,amount)),0.,1.),1.);
+    }`
+};
+
 // Medium and High run the full chain; Low renders straight to the screen.
+// Anti-aliasing is 4x MSAA on the scene target (resolved before the post chain): geometry and
+// alpha-to-coverage foliage edges are smoothed without FXAA's whole-image blur or TAA smear.
 export function finishing(renderer,scene,camera){
-  renderer.shadowMap.type=T.PCFSoftShadowMap;
-  const source=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType});
+  renderer.shadowMap.type=T.PCFShadowMap;// PCFSoft is deprecated in r184 (it fell back to PCF with a warning); radius softens PCF
+  const source=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:4});
   source.depthTexture=new T.DepthTexture(1,1);
   const composer=new EffectComposer(renderer,new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType}));
   const shader=new ShaderPass({
@@ -54,12 +74,12 @@ export function finishing(renderer,scene,camera){
   gtao.blendIntensity=.85;
   gtao.updateGtaoMaterial({radius:.55,distanceExponent:1.6,thickness:1.4,scale:1,samples:12,distanceFallOff:1});
   composer.addPass(gtao);
-  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.22,.45,.86);
+  // Tighter, weaker glow: a wide bloom veiled the whole frame (.22/.45/.86 → .18/.32/.9).
+  const bloom=new UnrealBloomPass(new T.Vector2(1,1),.18,.32,.9);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade=new ShaderPass(GradeShader);composer.addPass(grade);
-  const smaa=new SMAAPass();composer.addPass(smaa);
-  const fxaa=new ShaderPass(FXAAShader);composer.addPass(fxaa);
+  const sharpen=new ShaderPass(SharpenShader);composer.addPass(sharpen);
 
   // Image-based lighting baked from the live sky dome, refreshed when the sun moves noticeably.
   const pmrem=new T.PMREMGenerator(renderer);
@@ -75,7 +95,11 @@ export function finishing(renderer,scene,camera){
   let level='Medium',renderScale=1,baseScale=1;
   // Per-feature overrides from Settings → Graphics (null = follow the quality preset).
   const features={shadows:null,ao:null,bloom:null};
-  const ratio=()=>Math.min(devicePixelRatio,level==='Low'?1:level==='Medium'?1.25:1.5)*renderScale*baseScale;
+  // Desktop Medium/High render at the display's pixel ratio up to 2 (Retina is native); dynamic
+  // resolution and the manual render scale multiply on top.
+  const ratio=()=>(level==='Mobile'?Math.min(devicePixelRatio,1.5)*.7:Math.min(devicePixelRatio,level==='Low'?1:2))*renderScale*baseScale;
+  // Mobile: one smaller, cheaper shadow map and a lighter bloom.
+  const shadowSize=size=>scene.traverse(o=>{if(o.isDirectionalLight&&o.castShadow&&o.shadow.mapSize.x!==size){o.shadow.mapSize.set(size,size);o.shadow.map?.dispose();o.shadow.map=null;o.shadow.blurSamples=size<2048?6:12}});
   const applyFeatures=()=>{
     const shadows=features.shadows??level!=='Low';
     if(shadows!==renderer.shadowMap.enabled){
@@ -94,16 +118,20 @@ export function finishing(renderer,scene,camera){
     baseScale(s){baseScale=s;renderer.setPixelRatio(ratio());composer.setPixelRatio(renderer.getPixelRatio())},
     features(next){Object.assign(features,next);applyFeatures()},
     get level(){return level},
+    sharpen(amount){sharpen.uniforms.amount.value=amount;sharpen.enabled=amount>.001},
+    // F8 readout: drawing-buffer size and the share of the preset's resolution actually used.
+    info(){return {width:source.width,height:source.height,ratio:renderer.getPixelRatio(),scale:renderScale*baseScale}},
     quality(next){
       level=next;
       renderer.setPixelRatio(ratio());
-      smaa.enabled=level==='High';fxaa.enabled=level==='Medium';applyFeatures();
+      applyFeatures();
+      bloom.strength=level==='Mobile'?.14:.18;shadowSize(level==='Mobile'?1024:2048);
       composer.setPixelRatio(renderer.getPixelRatio());
     },
     resize(w,h){
       const ratio=renderer.getPixelRatio(),width=Math.max(1,Math.floor(w*ratio)),height=Math.max(1,Math.floor(h*ratio));
       source.setSize(width,height);composer.setSize(w,h);shader.uniforms.pixel.value.set(1/width,1/height);
-      fxaa.uniforms.resolution.value.copy(shader.uniforms.pixel.value);grade.uniforms.resolution.value.set(width,height);
+      sharpen.uniforms.texel.value.copy(shader.uniforms.pixel.value);grade.uniforms.resolution.value.set(width,height);
     },
     environment,
     render(){

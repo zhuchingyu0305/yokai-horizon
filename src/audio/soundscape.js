@@ -3,6 +3,7 @@ import {AudioListener} from 'three';
 import {MusicPlayer} from './MusicPlayer.js';
 import {EnvironmentAudio,musicArea} from './EnvironmentAudio.js';
 import {Voices} from './Voices.js';
+import {uiTones} from './menuSounds.js';
 
 const defaults={master:1,music:.5,ambient:.7,effects:.7,voice:.7,muteBlur:true};
 const storageKey='crownvale-audio-v1';
@@ -21,7 +22,7 @@ export class Soundscape{
       if(!this.ctx)this.start();
       if(this.ctx.state!=='running')this.ctx.resume().catch(()=>{});
     };
-    for(const name of ['click','keydown','pointerdown'])window.addEventListener(name,unlock,true);
+    for(const name of ['click','keydown','pointerdown','touchend'])window.addEventListener(name,unlock,true);// touchend: iOS unlocks audio on it
     window.addEventListener('blur',()=>{this.focused=false;this.apply()});
     window.addEventListener('focus',()=>{this.focused=true;this.apply()});
     document.addEventListener('visibilitychange',()=>this.apply());
@@ -93,15 +94,11 @@ export class Soundscape{
     if(!this.v)return;
     for(const [i,hz] of [392,494,587,784].entries())this.v.tone(this.buses.effects,hz,.85,.055,{delay:i*.13,attack:.035});
   }
-  uiTick(){this.v?.tone(this.buses.effects,1318,.06,.018,{end:1250})}
-  uiChime(soft=false){
-    if(!this.v)return;const level=soft?.028:.042;
-    for(const [i,hz] of [659,988,1319].entries())this.v.tone(this.buses.effects,hz,.9-i*.15,level*(1-i*.25),{delay:i*.055,attack:.012});
-  }
-  // Menu back (a falling tick), value change (a quieter, lower tick) and refusal.
-  uiBack(){this.v?.tone(this.buses.effects,1046,.07,.016,{end:880})}
-  uiStep(){this.v?.tone(this.buses.effects,988,.04,.012,{end:940})}
-  uiDeny(){this.v?.tone(this.buses.effects,247,.12,.03,{end:208,type:'triangle'})}
+  uiTick(){if(this.v)uiTones.uiTick(this.v,this.buses.effects)}
+  uiChime(soft=false){if(this.v)uiTones.uiChime(this.v,this.buses.effects,soft)}
+  uiBack(){if(this.v)uiTones.uiBack(this.v,this.buses.effects)}
+  uiStep(){if(this.v)uiTones.uiStep(this.v,this.buses.effects)}
+  uiDeny(){if(this.v)uiTones.uiDeny(this.v,this.buses.effects)}
   click(){this.v?.tone(this.buses.effects,392,.1,.055,{end:465})}
   pickup(){this.note(587,.36,.065);this.v?.tone(this.buses.effects,880,.55,.043,{delay:.10})}
   draw(){this.v?.sample('drawKnife2',this.buses.effects,.23,.94)}

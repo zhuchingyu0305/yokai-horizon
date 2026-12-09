@@ -1,0 +1,179 @@
+/* Phones and tablets. Every rule is scoped to html[data-input=touch] (a finger was the last input)
+   or html[data-device=mobile], so the computer layout is unchanged. */
+
+/* ---- Page: real viewport height, no scroll / zoom / selection / callouts ---- */
+html[data-device=mobile],html[data-device=mobile] body{height:var(--app-h,100%);overscroll-behavior:none}
+html[data-device=mobile] #world{height:var(--app-h,100dvh);bottom:auto}
+html[data-input=touch] body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+html[data-input=touch] #world{touch-action:manipulation}
+html[data-input=touch] #world[data-screen=play]{touch-action:none}
+html[data-input=touch] :is(.ui-rows,.menu,.dialog-history,.dialog-choices,.journal-list,.journal-sheet,.quest-list,.title-body,[data-scroll]){touch-action:pan-y;-webkit-overflow-scrolling:touch}
+html[data-input=touch] img{-webkit-user-drag:none;-webkit-touch-callout:none}
+
+/* ---- Rotate your phone ---- */
+#rotate-device{display:none}
+@media (orientation:portrait){
+  html[data-device=mobile] #rotate-device{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:env(safe-area-inset-top) 24px env(safe-area-inset-bottom);background:radial-gradient(120% 80% at 50% 40%,#2a3157,#141831);color:#f4ecdd;text-align:center;
+    font-family:'Cormorant Garamond',Garamond,Georgia,serif;touch-action:none}
+  #rotate-device svg{width:120px;height:120px;fill:none;stroke:#e9cf98;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  #rotate-device .phone{transform-origin:60px 54px;animation:rotate-hint 2.6s ease-in-out infinite}
+  #rotate-device .arrow{stroke:#f2d49a99}
+  #rotate-device strong{font-size:30px;font-weight:500;letter-spacing:.02em}
+  #rotate-device span{font:15px/1.4 system-ui,sans-serif;color:#d6c6ad}
+}
+@keyframes rotate-hint{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+
+/* ---- Touch controls (hidden unless playing with touch) ---- */
+.touch-surface,.touch-controls,.touch-hud{display:none}
+html[data-input=touch] #world[data-screen=play] .touch-surface{display:block;position:absolute;inset:0;touch-action:none}
+html[data-input=touch] #world[data-screen=play] .touch-controls{display:block;position:absolute;inset:0;pointer-events:none;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.touch-controls.editing{display:block!important;position:absolute;inset:0;z-index:300;pointer-events:auto!important;background:#0b1518b8}
+html[data-input=touch] #world[data-screen=play] .touch-hud{display:grid}
+
+/* Floating joystick: a faint rest marker bottom-left; under the thumb while held. */
+.touch-stick{position:absolute;left:calc(env(safe-area-inset-left) + 104px);top:calc(100% - env(safe-area-inset-bottom) - 96px);width:calc(var(--stick,58px)*2);height:calc(var(--stick,58px)*2);
+  margin:calc(var(--stick,58px)*-1) 0 0 calc(var(--stick,58px)*-1);border-radius:50%;pointer-events:none;
+  border:2px solid #fff3dc55;background:radial-gradient(circle,#fff3dc14 0 55%,#fff3dc26 70%,transparent 72%);opacity:calc(var(--touch-opacity,.6)*.55);transition:opacity .15s}
+.touch-left .touch-stick{left:calc(100% - env(safe-area-inset-right) - 104px)}
+.touch-stick.active{opacity:var(--touch-opacity,.6);transition:none}
+.touch-stick.sprint{border-color:#f2cf8c;box-shadow:0 0 18px #f2cf8c66}
+.touch-knob{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#fffaf0,#e7dcc6);box-shadow:0 2px 10px #0006;opacity:.9}
+.touch-stick.sprint .touch-knob{background:radial-gradient(circle at 40% 35%,#fff3d0,#efc777)}
+
+/* Action buttons: round, semi-transparent, light up and shrink a little when pressed. */
+.touch-btn,.touch-interact,.touch-chip,.touch-hud{-webkit-appearance:none;appearance:none;font:inherit;color:#fff7e8;touch-action:none;-webkit-tap-highlight-color:transparent}
+.touch-btn{position:absolute;right:calc(env(safe-area-inset-right) + var(--x));bottom:calc(env(safe-area-inset-bottom) + var(--y));width:var(--d);height:var(--d);
+  transform:translate(50%,50%);border-radius:50%;padding:0;pointer-events:auto;display:grid;place-content:center;justify-items:center;gap:0;
+  border:2px solid #f3e2bd88;background:conic-gradient(#f2d49a77 var(--cd,0deg),#17303acc 0);opacity:var(--touch-opacity,.6);
+  box-shadow:0 3px 12px #0005,inset 0 0 0 1px #00000033;transition:transform .08s ease,opacity .12s,background-color .12s,box-shadow .12s;text-shadow:0 1px 3px #0009}
+.touch-left .touch-btn{right:auto;left:calc(env(safe-area-inset-left) + var(--x));transform:translate(-50%,50%)}
+.touch-btn b{font:600 calc(var(--d)*.36)/1 Georgia,serif}
+.touch-btn span{font:600 10px/1.1 system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-top:2px}
+.touch-btn.pressed{opacity:1;transform:translate(50%,50%) scale(.9);border-color:#ffe6ae;box-shadow:0 0 22px #f6d79acc,inset 0 0 18px #f6d79a66}
+.touch-left .touch-btn.pressed{transform:translate(-50%,50%) scale(.9)}
+.touch-btn.on,.touch-btn.glide{opacity:1;border-color:#f2cf8c;box-shadow:0 0 16px #f2cf8c99}
+.touch-btn.glide{animation:touch-pulse 1s ease-in-out infinite}
+.touch-btn.off{filter:grayscale(.8) brightness(.7)}
+.tb-attack{border-width:3px}
+.tb-attack b{font-size:calc(var(--d)*.4)}
+@keyframes touch-pulse{50%{box-shadow:0 0 26px #ffd98a}}
+
+/* Interact: the nearest interaction as a large pill above the cluster; others as chips beside it. */
+.touch-interact{position:absolute;right:calc(env(safe-area-inset-right) + var(--x));bottom:calc(env(safe-area-inset-bottom) + var(--y));transform:translate(50%,50%);
+  display:flex;align-items:center;gap:8px;min-height:52px;max-width:min(46vw,260px);padding:6px 16px 6px 8px;border-radius:30px;pointer-events:auto;
+  border:2px solid #f2cf8c;background:linear-gradient(115deg,#203b42f2,#2c4a4be6);box-shadow:0 0 18px #f2cf8c55,0 4px 14px #0006;font:600 15px/1.15 system-ui,sans-serif;
+  animation:touch-arrive .18s ease-out;transition:transform .08s}
+.touch-left .touch-chips{flex-direction:row}
+.touch-left .touch-interact{right:auto;left:calc(env(safe-area-inset-left) + var(--x));transform:translate(-50%,50%)}
+.touch-interact[hidden]{display:none}
+.touch-interact span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch-interact.pressed{transform:translate(50%,50%) scale(.94);background:#3d5d5c}
+.touch-i-mark{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#f2cf8c;color:#25383a;font-size:19px;flex:none}
+.touch-chips{position:absolute;display:flex;flex-direction:row-reverse;gap:6px;overflow:hidden;pointer-events:none}
+.touch-chip{display:flex;align-items:center;gap:5px;flex:none;min-height:44px;max-width:150px;padding:4px 12px 4px 6px;border-radius:24px;pointer-events:auto;
+  border:1px solid #e6c98b88;background:#17303ad9;font:500 13px/1.15 system-ui,sans-serif}
+.touch-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.touch-chip:active{background:#3d5d5c}
+.touch-controls .item-icon,#quick-food .item-icon{pointer-events:none;margin:0}
+@keyframes touch-arrive{from{opacity:0;transform:translate(50%,50%) scale(.85)}}
+
+/* Layout editor */
+.touch-controls.editing .touch-btn,.touch-controls.editing .touch-interact{opacity:1;outline:2px dashed #f2cf8c;outline-offset:4px;cursor:grab}
+.touch-controls.editing .touch-btn.dragging{transform:translate(50%,50%) scale(1.1)}
+.touch-controls.editing .touch-chips{display:none}
+.touch-edit-bar{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 18px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  padding:10px 16px;border-radius:8px;background:#17292ef2;border:1px solid #d9ba7a88;pointer-events:auto;font:15px system-ui,sans-serif;max-width:92vw}
+.touch-edit-bar p{margin:0 6px 0 0}
+.touch-edit-bar button{min-height:44px;min-width:76px;padding:0 14px;border-radius:6px;border:1px solid #d9ba7a99;background:#24413f;color:#fff3dc;font:600 15px system-ui}
+.touch-edit-bar button:last-child{background:#efd7a8;color:#25383a}
+
+/* HUD buttons added for touch: field pack by the quest tracker, quest path + pause by the minimap. */
+.touch-hud{position:absolute;place-items:center;width:44px;height:44px;border-radius:50%;padding:0;pointer-events:auto;
+  border:1px solid #e6c98b88;background:var(--glass);box-shadow:0 3px 10px #0004}
+.touch-hud svg{width:24px;height:24px;fill:none;stroke:#f6e5bd;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.touch-hud:active{transform:scale(.92);background:#3d5d5c}
+
+/* ---- HUD on touch: keyboard hints off, room for thumbs, safe areas, bigger targets ---- */
+html[data-input=touch] #hud{inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html[data-input=touch] :is(#hud .skills,#glide-hint,#cursor-hint,#world-tip,#pause,#interaction-prompt){display:none!important}
+html[data-input=touch] #hud .quest{top:10px;left:10px;padding:6px 10px 6px 12px;max-width:min(40vw,330px)}
+html[data-input=touch] #quest-button{min-height:44px}
+html[data-input=touch] #quest-line{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-input=touch] .tb-bag{left:calc(min(40vw,330px) + 18px);top:14px}
+html[data-input=touch] #map-button{top:10px;right:10px;width:clamp(84px,12vw,128px)}
+html[data-input=touch] .tb-pause{right:calc(clamp(84px,12vw,128px) + 18px);top:10px}
+html[data-input=touch] .tb-path{right:calc(clamp(84px,12vw,128px) + 18px);top:62px}
+html[data-input=touch] .almanac{top:calc(10px + clamp(84px,12vw,128px) + 6px);right:10px;font-size:13px;padding:4px 8px}
+html[data-input=touch] .vitals{top:auto;bottom:auto;left:10px;top:calc(10px + 66px);padding:5px 9px;gap:8px}
+html[data-input=touch] .vitals>div{min-width:clamp(92px,16vw,170px)}
+html[data-input=touch] .vitals small{display:none}
+html[data-input=touch] .vitals strong{font-size:14px;margin:0 0 3px}
+html[data-input=touch] #character-button{width:44px;height:48px}
+html[data-input=touch] #feed{left:50%;top:calc(10px + 4px);transform:translateX(-50%);width:min(38vw,320px)}
+html[data-input=touch] .notice{font-size:13px}
+html[data-input=touch] #pickup-feed{left:10px;top:calc(10px + 66px + 70px)}
+html[data-input=touch] #enemy-health{top:calc(10px + 54px);width:26%}
+html[data-input=touch] #zone{top:26%}
+/* Quick-use food: round slots above the joystick area, icon + count only. */
+html[data-input=touch] #quick-food{left:calc(10px + env(safe-area-inset-left,0px)*0);right:auto;bottom:calc(10px + 172px);gap:8px;flex-direction:row;max-width:40vw}
+html[data-input=touch] #quick-food button{display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;font-size:0;overflow:hidden;border:1px solid #e6c98b77;background:#17303acc;position:relative}
+html[data-input=touch] #quick-food button:disabled{display:none}
+html[data-input=touch] #quick-food button .item-icon{--size:34px!important;width:34px;height:34px;border-radius:50%}
+html[data-input=touch] #quick-food button:active{transform:scale(.9)}
+html.touch-left[data-input=touch] #quick-food{left:auto;right:10px}
+
+/* Small phones: fewer things at once. */
+@media (max-height:430px){
+  html[data-input=touch] #hud .quest small{display:none}
+  html[data-input=touch] #hud .quest strong{font-size:14px;margin:0}
+  html[data-input=touch] #quest-line{font-size:12px}
+  html[data-input=touch] .almanac time{display:none}
+  html[data-input=touch] #quick-food{bottom:calc(8px + 150px)}
+  html[data-input=touch] #quick-food button{width:44px;height:44px}
+}
+
+/* ---- Menus on touch: no keycaps, bigger targets, readable text ---- */
+html[data-input=touch] :is(.ui-key,.ui-tab-hint,.prompt-highlight kbd,.dialog-next kbd,.dialog-choice kbd){display:none!important}
+html[data-input=touch] .ui-hint.static{display:none!important}
+html[data-input=touch] .ui-hint{min-height:44px;padding:0 14px;font-size:14px!important}
+html[data-input=touch] .ui-row{min-height:48px;font-size:max(15px,1em)}
+html[data-input=touch] .ui-arrow{min-width:44px;min-height:44px;font-size:24px}
+html[data-input=touch] .ui-tog{min-height:44px;padding:0 10px}
+html[data-input=touch] .ui-tab{min-height:44px;padding:0 12px}
+html[data-input=touch] .ui-slider{min-height:44px;touch-action:none}
+html[data-input=touch] .ui-slider .ui-knob{width:22px;height:22px;margin-top:-11px;margin-left:-11px}
+html[data-input=touch] .ui-confirm .title-item{min-height:48px;padding:0 18px}
+html[data-input=touch] .map-sheet{touch-action:none}
+html[data-input=touch] .notice{pointer-events:auto}
+
+/* Full-screen menus on short landscape phones: compact header, one scrolling list, hints in flow. */
+@media (max-height:520px){
+  html:is([data-device=mobile],[data-input=touch]) .ui-screen{padding:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 18px) calc(env(safe-area-inset-bottom) + 6px) calc(env(safe-area-inset-left) + 18px)}
+  html:is([data-device=mobile],[data-input=touch]) .ui-screen-head{display:flex;align-items:center;gap:16px;flex-wrap:nowrap;min-width:0}
+  html:is([data-device=mobile],[data-input=touch]) .ui-screen-head .ui-kicker,html:is([data-device=mobile],[data-input=touch]) .ui-screen-head>.ui-ornament{display:none}
+  html:is([data-device=mobile],[data-input=touch]) .ui-screen-title{font-size:26px;flex:none}
+  html:is([data-device=mobile],[data-input=touch]) .ui-tabs{margin-top:0;min-width:0;flex:1}
+  html:is([data-device=mobile],[data-input=touch]) .ui-tab-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+  html:is([data-device=mobile],[data-input=touch]) .ui-tab-row::-webkit-scrollbar{display:none}
+  html:is([data-device=mobile],[data-input=touch]) .ui-tab{flex:none;white-space:nowrap}
+  html:is([data-device=mobile],[data-input=touch]) .ui-screen-main{margin-top:6px}
+  html:is([data-device=mobile],[data-input=touch]) .ui-screen>.ui-hints{position:static;margin-top:4px;justify-content:flex-end}
+  html:is([data-device=mobile],[data-input=touch]) .ui-row{min-height:46px;padding-top:4px;padding-bottom:4px}
+  html:is([data-device=mobile],[data-input=touch]) .ui-confirm-items{margin-top:16px}
+}
+/* Short phones: the interact pill takes the almanac's corner while it is shown. */
+@media (max-height:430px){html[data-input=touch] #world:has(.touch-interact:not([hidden])) .almanac{opacity:0;transition:opacity .15s}}
+/* Pause menu on short phones: compact rows so every item fits (the menu itself is in title.css). */
+@media (max-height:480px){
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .title-body{max-height:calc(100% - 16px);overflow-y:auto;touch-action:pan-y;scrollbar-width:none}
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .pause-heading{margin-bottom:2px}
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .pause-title{font-size:24px}
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .title-menu{margin-top:2px}
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .title-item{min-height:44px;padding-block:0}
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .title-item .label{font-size:19px;line-height:1.1}
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .title-item small{display:none}
+  html:is([data-device=mobile],[data-input=touch]) .title-screen.in-game .title-menu ul{gap:0}
+}

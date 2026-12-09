@@ -1,22 +1,27 @@
 import './core/keyBindings.js';// first: key translation runs before every other key listener
 import './style.css';
 import './ui/journal.css';
+import './touch/mobileShell.js';// phones and tablets: viewport, rotate screen, fullscreen, PWA
 import {loadingScreen,nightAt} from './ui/loadingScreen.js';
 import {SaveSystem} from './systems/SaveSystem.js';
-import {steps,loadTextures,reportFailures,loadInBackground} from './core/bootSteps.js';
 
-// First start: no loading screen, just the title artwork while code, renderer, world, UI textures
-// and shaders load; then the title menu. Characters and audio keep loading in the background, and
-// the loading screen appears once the player picks Continue (or New Game).
+// First start: the title scene and its menu show at once (EarlyTitle, which loads only the title
+// code, its artwork and the menu sounds). The game (code, renderer, world, textures, shaders) loads
+// behind it; characters and audio keep loading in the background after that, and the loading
+// screen appears only if the player picks Continue (or Settings) before the game is ready.
 // After "New Game" the page reloads straight into play, so that start waits for everything.
 async function boot(){
   const intoPlay=sessionStorage.getItem('crownvale-start')==='1';
   const save=SaveSystem.load(),hasSave=!!save;
   const plan=['code','renderer','world',...(hasSave?['save']:[]),'textures',...(intoPlay?['characters','extract','audio']:[]),'shaders'];
   loadingScreen.open(plan,{boot:!intoPlay,night:intoPlay&&nightAt(save?.time??8)});
+  let early=null;
+  if(!intoPlay){// the title first; the game loads once its fade-in has finished
+    const {EarlyTitle}=await import('./ui/earlyTitle.js');early=new EarlyTitle();await early.titleScreen.shown;
+  }
 
-  const {Game}=await loadingScreen.step('code',()=>import('./core/Game.js'));
-  const game=new Game();
+  const [{Game},{steps,loadTextures,reportFailures,loadInBackground}]=await loadingScreen.step('code',()=>Promise.all([import('./core/Game.js'),import('./core/bootSteps.js')]));
+  const game=new Game();game.earlyTitle=early;
   await game.init(document.querySelector('#game'),phase=>phase==='save'&&!hasSave?Promise.resolve():loadingScreen.begin(phase));
   loadingScreen.end();
 
@@ -28,11 +33,12 @@ async function boot(){
     await reportFailures();
   }
   await loadingScreen.step('shaders',report=>steps.shaders(game,report));
+  early?.handoff();
   game.start();
   loadInBackground(game);
 
   await loadingScreen.finish();
-  window.dispatchEvent(new Event('loader-done'));// the title then shows its own "Press any key"
+  early?.finished();
 }
 
 boot().catch(error=>loadingScreen.fail(error));

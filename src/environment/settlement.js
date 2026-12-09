@@ -36,11 +36,11 @@ export function settle(scene,blockers,collision){
   const bench=group(staticProps,-5,10.65);
   beam(bench,0,.395,0,1.46,.11,.5);beam(bench,0,.8,.28,1.46,.42,.1);
   for(const x of [-.54,.54])beam(bench,x,.2,0,.14,.4,.36);
-  const well=group(staticProps,-2,0);shape(well,pole,'#d3bfa2',0,.40,0,2,.80,2);shape(well,pole,'#58adb1',0,.795,0,1.58,.02,1.58);
+  const well=group(staticProps,-2,0);shape(well,pole,'#d3bfa2',0,.40,0,2,.80,2);shape(well,pole,'#58adb1',0,.79,0,1.58,.06,1.58);// water stands 2 cm proud of the rim
   for(const [x,z] of [[-5,5],[5,-3]]){
     const stall=group(village,x,z);
     beam(stall,0,.75,0,2.5,1.1,1.25);for(const side of [-1,1])beam(stall,side*1.1,1.65,0,.12,2,.12);
-    for(let i=0;i<5;i++)shape(stall,box,i%2?'#f2c57b':'#cb7962',i*.55-1.1,2.65,0,.56,.16,2).rotation.x=.13;
+    for(let i=0;i<5;i++)shape(stall,box,i%2?'#f2c57b':'#cb7962',i*.55-1.1,2.65+(i%2?.025:0),0,.56,.16,i%2?2.04:2).rotation.x=.13;// alternate slats: higher and longer, no shared faces
     shape(stall,ball,lamps,1,2.2,.64,.18,.25,.18);
   }
   const camp=group(staticProps,6,22);
@@ -70,7 +70,7 @@ export function settle(scene,blockers,collision){
   shape(floating,ball,'#8bb477',0,1,0,9,2,7);
   for(const x of [-4,0,4])shape(floating,pole,'#f1d5aa',x,4,0,1,6,1);
   stone(floating,0,7,0,10,1.1,2);
-  const falls=shape(floating,box,'#9de4e0',4,-9,3,1.6,21,.32);
+  const falls=shape(floating,box,'#9de4e0',4,-9.06,3,1.6,20.88,.32);// top tucked under the rock's cap
   const rune=paint('#78f0db').clone();rune.emissive.set('#3fbfb1');
   const shards=[];
   for(let i=0;i<7;i++)shards.push(shape(scene,new T.OctahedronGeometry(.38),rune,-25+i*1.2,height(-21,-35)+4+Math.sin(i*.52)*2,-35));

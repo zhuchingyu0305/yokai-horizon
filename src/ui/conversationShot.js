@@ -23,8 +23,8 @@ export class ConversationShot{
     const u=T.MathUtils.smoothstep(performance.now()-this.from,0,this.exiting?250:500),a=this.exiting?1-u:u;
     camera.position.lerpVectors(this.start,this.end,a);camera.quaternion.slerpQuaternions(this.startRotation,this.endRotation,a);
     if(!this.exiting){
-      const ana=this.g.player.root,angle=this.yaw+Math.PI-ana.rotation.y;
-      ana.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-9*dt));
+      const hero=this.g.player.root,angle=this.yaw+Math.PI-hero.rotation.y;
+      hero.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-9*dt));
     }
     const turn=this.yaw-this.npc.rotation.y;this.npc.rotation.y+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-9*dt));
     return this.exiting&&u===1;

@@ -18,7 +18,7 @@ const groundStates=new Set(['idle','walk','jog','run','sprint']);
 export class Locomotion{
   constructor(root,vrm,name){
     this.root=root;this.h=vrm.humanoid;const seed=root.id%17;this.variation=.96+.005*seed;this.phase=seed/17;this.time=seed*.39;
-    const feminine=['Ana','Liora','Marta','Nell','Elowen','Aya'].includes(name);
+    const feminine=['Akari','Liora','Marta','Nell','Elowen','Aya'].includes(name);
     this.villager=Number.isInteger(root.userData.index);this.idle=captures[feminine?'idleF':seed%2?'idleA':'idleB'];
     this.clips=gaitClips(this.idle,this.villager);
     this.bones=Object.keys(this.clips[1].clip.joints).map(n=>[n,this.h.getNormalizedBoneNode(n)]).filter(x=>x[1]);
@@ -69,7 +69,7 @@ export class Locomotion{
       }
       bone.quaternion.slerp(a,this.weight);
     }
-    // Source root translation is relative to its rest height. Keep Ana's bind
+    // Source root translation is relative to its rest height. Keep Akari's bind
     // height as the baseline and only transfer the scaled cyclic displacement.
     const lift=gait=>{
       if(gait.name==='idle')return 0;

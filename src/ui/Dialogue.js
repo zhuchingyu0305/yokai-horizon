@@ -5,6 +5,7 @@ import {maskPortrait} from './maskPortrait.js';
 import {ConversationShot} from './conversationShot.js';
 import {crownvale} from '../data/crownvale.js';
 import {uiSound} from './components/index.js';
+import {mainCharacter} from '../characters/config.js';
 
 const files=import.meta.glob('../data/dialogue/*.json',{eager:true,import:'default'});
 const el=(tag,cls,text)=>{const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n};
@@ -53,7 +54,7 @@ export class Dialogue{
   line(){
     const l=this.lines[this.index];this.npc.userData.dialogueGesture=l.gesture;this.npc.userData.speaking=true;
     const mood=l.emotion||'happy';this.npc.userData.maskRig?.expression(mood);maskPortrait(this.m,this.npc,this.portrait,mood);this.emotion.replaceChildren(glyph(mood));this.emotion.title=mood;this.emotion.setAttribute('aria-label',mood);
-    const parts=chunks(l.text);this.history.push({name:this.npc.name,text:parts.map(p=>p[1]).join('')});if(this.history.length>30)this.history.shift();
+    const parts=chunks(l.text.replaceAll('{hero}',this.g.hero||mainCharacter));/* NPCs address the hero by name */this.history.push({name:this.npc.name,text:parts.map(p=>p[1]).join('')});if(this.history.length>30)this.history.shift();
     this.text.replaceChildren();this.letters=[];this.cursor=0;this.nextAt=performance.now()+25;this.hint.hidden=true;
     for(const [type,value] of parts){
       const span=el('span','word-'+type);if(type==='item')span.dataset.rarity=items[value]?.rarity??'common';this.text.append(span);

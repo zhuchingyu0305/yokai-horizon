@@ -35,7 +35,7 @@ export class OrbitInput {
   down(e){
     this.swallowClick=false;
     const p=this.player;
-    if(!this.surface(e.target)||(p.mouseSuspended&&!p.freeOrbit)||this.press)return;
+    if(e.pointerType==='touch'||!this.surface(e.target)||(p.mouseSuspended&&!p.freeOrbit)||this.press)return;// touch: src/touch/TouchControls.js
     if(e.button===1){e.preventDefault();this.resetBehind();return}
     if(e.button!==0&&e.button!==2)return;
     if(e.target!==this.canvas&&!p.freeOrbit)return;

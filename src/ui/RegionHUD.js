@@ -1,3 +1,4 @@
+import {defaultQuality} from '../core/graphicsSettings.js';
 import {drawWestmere} from './villageMap.js';
 import {drawGuide} from './guideTrail.js';
 import {crownvale} from '../data/crownvale.js';
@@ -6,8 +7,8 @@ export class RegionHUD {
   constructor(canvas,quality){
     this.map=document.querySelector('#minimap');this.map.width=this.map.height=124;
     const select=document.createElement('select');select.className='quality-choice';select.setAttribute('aria-label','Graphics quality');
-    for(const value of ['Low','Medium','High'])select.add(new Option(value+' graphics',value));
-    select.value=localStorage.getItem('crownvale-quality')||'Medium';select.onchange=()=>{localStorage.setItem('crownvale-quality',select.value);quality(select.value)};this.select=select;quality(select.value);
+    for(const value of ['Low','Medium','High','Mobile'])select.add(new Option(value+' graphics',value));
+    select.value=localStorage.getItem('crownvale-quality')||defaultQuality();select.onchange=()=>{localStorage.setItem('crownvale-quality',select.value);quality(select.value)};this.select=select;quality(select.value);
     this.setQuality=value=>{select.value=value;select.onchange()};
   }
   update(p,yaw,stamina,guide,people=[]){

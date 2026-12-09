@@ -20,9 +20,9 @@ export function waterfall(scene,x,z,top){
       diffuseColor.rgb=mix(vec3(.12,.47,.49),vec3(.79,.94,.91),clamp(white,0.,1.));
       diffuseColor.a*=smoothstep(0.,.07,min(sheetUv.x,1.-sheetUv.x))*(.74+.25*white);`);
   };
-  const sheet=new T.Mesh(g,mat);sheet.receiveShadow=true;scene.add(sheet);
+  const sheet=new T.Mesh(g,mat);sheet.receiveShadow=true;sheet.renderOrder=2;scene.add(sheet);
   const positions=new Float32Array(48*3),drops=new T.BufferGeometry(),attr=new T.BufferAttribute(positions,3);drops.setAttribute('position',attr);
-  const spray=new T.Points(drops,new T.PointsMaterial({color:'#d6eeeb',size:.047,transparent:true,opacity:.62,depthWrite:false}));spray.frustumCulled=false;scene.add(spray);
+  const spray=new T.Points(drops,new T.PointsMaterial({color:'#d6eeeb',size:.047,transparent:true,opacity:.62,depthWrite:false}));spray.frustumCulled=false;spray.renderOrder=3;scene.add(spray);
   return (t,night)=>{
     time.value=t;spray.material.opacity=.62-night*.36;
     for(let i=0;i<48;i++){

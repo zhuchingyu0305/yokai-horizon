@@ -4,7 +4,7 @@
     "welcome": {
       "lines": [
         {
-          "text": "Mind your boots, dear. There’s {item:Moonmint} growing between those stones.",
+          "text": "Mind your boots, {hero}, dear. There’s {item:Moonmint} growing between those stones.",
           "gesture": "nod",
           "emotion": "happy"
         },

@@ -10,7 +10,7 @@ export function faceTile(spec,mood){
   const index=tiles.size,slot=index%(columns*columns);
   if(!slot){
     const canvas=document.createElement('canvas');canvas.width=canvas.height=tile*columns;
-    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
+    const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=16;
     pages.push({texture,ctx:canvas.getContext('2d')});
   }
   const page=pages.at(-1),x=slot%columns*tile,y=Math.floor(slot/columns)*tile,c=page.ctx;

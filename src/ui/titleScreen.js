@@ -2,9 +2,8 @@ import './title.css';
 import {SaveSystem} from '../systems/SaveSystem.js';
 import {crownvale} from '../data/crownvale.js';
 import {regionAt} from '../terrain/frontiers.js';
-import {mainCharacter,playableCharacters} from '../characters/config.js';
+import {mainCharacter,playableCharacters,heroPortraits,savedCharacter} from '../characters/config.js';
 import {version} from '../../package.json';
-import {finishLoading} from '../core/bootSteps.js';
 import {loadingScreen} from './loadingScreen.js';
 import {createTitleScene,titleArt} from './titleScene.js';
 import {MenuItem,KeyHints,confirmDialog,uiSound,dialogs} from './components/index.js';
@@ -42,7 +41,8 @@ export function saveSummary(save){
 
 export class TitleScreen{
   constructor(menus){
-    this.menus=menus;this.awake=false;this.index=0;this.items=[];this.busy=false;this.pad={};
+    // started: the start screen (logo + "Press Start") has been passed this session.
+    this.menus=menus;this.index=0;this.started=false;this.startedAt=0;this.items=[];this.busy=false;this.pad={};
     this.motion=motionLevel();
     this.backdrop=document.createElement('div');this.backdrop.className='title-art';this.backdrop.setAttribute('aria-hidden','true');
     const frame=document.createElement('div');frame.className='title-art-frame';const art=new Image();art.alt='';art.decoding='async';
@@ -52,17 +52,25 @@ export class TitleScreen{
     if(!titleArt.layered)art.src=TITLE_ART;else art.remove();
     this.motes=new Motes(menus.host);
     this.scene=createTitleScene(frame,titleArt.layered?null:art);
-    this.scene.ready.then(ok=>{
+    // Nothing shows until the artwork is decoded (the page stays dark indigo), then the scene and
+    // the menu fade in together.
+    // If the scene fails to start (WebGL or texture errors) or the artwork is very slow, the screen
+    // must not stay empty: after 4 s the title shows with whatever is there.
+    menus.host.classList.add('title-wait');
+    // shown: resolves once the fade-in has finished, so heavy loading can start without stalling it.
+    this.shown=new Promise(resolve=>{this.markShown=resolve});
+    const show=()=>{if(!menus.host.classList.contains('title-wait'))return;menus.host.classList.remove('title-wait');this.root?.classList.add('first');setTimeout(this.markShown,500)};
+    setTimeout(show,4000);
+    this.scene.ready.catch(error=>{console.error('Title scene failed to start:',error);return false}).then(ok=>{
       this.artReady=ok;menus.host.classList.toggle('art-ready',ok);menus.host.classList.toggle('living',ok&&this.scene.webgl);
-      if(ok&&this.ready)this.scene.begin();
+      show();
+      if(ok)this.scene.begin();
       this.applyMotion();
     });
+    // Start screen: any click or tap passes it (keys and gamepad in key() and tick()).
+    window.addEventListener('pointerdown',()=>{if(this.waiting())this.start()});
     this.applyMotion();
     this.veil=document.createElement('div');this.veil.className='title-veil';menus.host.append(this.veil);
-    this.ready=!document.querySelector('#loader');
-    if(!this.ready)window.addEventListener('loader-done',()=>{this.ready=true;this.root?.classList.add('live');if(this.artReady)this.scene.begin()},{once:true});
-    const wake=()=>{if(this.menus.page==='title'&&!this.awake&&this.ready)this.wake()};
-    window.addEventListener('pointerdown',wake);
     window.addEventListener('pointermove',e=>{this.pointer={x:e.clientX,y:e.clientY}},{capture:true,passive:true});
   }
   owns(page){return PAGES.has(page)}
@@ -83,7 +91,7 @@ export class TitleScreen{
   open(page){
     const save=SaveSystem.load();
     const inGame=!this.isTitle(page);this.motes.show(!inGame&&!this.artReady);
-    const root=document.createElement('div');root.className='title-screen page-'+page+(inGame?' in-game':'')+(this.ready?' live':'')+(this.awake||page!=='title'?' awake':'');
+    const root=document.createElement('div');root.className='title-screen live page-'+page+(inGame?' in-game':'')+(page!=='title'||this.started?' awake':'');
     this.root=root;this.menus.overlay.append(root);
     if(!inGame){
       const logo=document.createElement('header');logo.className='title-logo';
@@ -132,7 +140,7 @@ export class TitleScreen{
     }else if(page==='leave'){
       paused();
       const note=document.createElement('p');note.className='title-note';note.textContent='Progress saved. You can continue from the title screen.';body.append(note);
-      add('Yes',()=>m.show('title'));add('No',()=>m.show('pause'));
+      add('Yes',()=>{this.started=true;m.show('title')});add('No',()=>m.show('pause'));// Quit to Title: straight to the menu
       this.index=1;
     }else if(page==='quit'){
       heading('Until next time, wayfarer.','Your journey is saved. You can close this tab now.');
@@ -146,11 +154,18 @@ export class TitleScreen{
       const b=MenuItem({label:item.label,sub:reserve?item.sub||'':undefined,minor:item.minor}).el;
       b.onpointerenter=b.onpointermove=()=>{if(this.hoverArmed&&this.index!==i)this.select(i,true)};
       b.onfocus=()=>this.select(i,false);
-      b.onclick=()=>{this.select(i,false);this.confirm()};
+      b.onclick=()=>{if(performance.now()-this.startedAt<450)return;this.select(i,false);this.confirm()};// not the tap that passed the start screen
       row.append(b);list.append(row);return {...item,button:b};
     });
-    const prompt=document.createElement('p');prompt.className='title-prompt';prompt.textContent='Press Start';root.append(prompt);
-    if(page!=='title'){
+    // Save slot: the saved hero's face beside Continue.
+    const slotFace=save&&page==='title'&&heroPortraits[savedCharacter(save)];
+    if(slotFace){const face=document.createElement('img');face.className='save-portrait';face.src=slotFace;face.alt='';this.items[0].button.prepend(face)}
+    if(page==='title'){
+      const touch=matchMedia('(pointer: coarse)').matches&&!matchMedia('(pointer: fine)').matches;
+      const prompt=document.createElement('p');prompt.className='title-prompt';prompt.setAttribute('aria-live','polite');
+      prompt.innerHTML='<i class="spark" aria-hidden="true"></i><span></span><i class="spark" aria-hidden="true"></i><b class="petal" aria-hidden="true"></b>';
+      prompt.querySelector('span').textContent=touch?'Tap to Start':'Press Start';root.append(prompt);
+    }else{
       const hints=KeyHints([{keys:['↑','↓'],label:'Select'},{keys:['Enter'],label:'Confirm',action:()=>this.confirm()},{keys:['Esc'],label:page==='pause'?'Resume':'Back',action:()=>this.back()}]);
       hints.el.classList.add('title-hints');root.append(hints.el);
     }
@@ -172,11 +187,6 @@ export class TitleScreen{
     };
     window.addEventListener('pointermove',move,true);this.disarm=()=>{window.removeEventListener('pointermove',move,true);this.disarm=null};
   }
-  wake(){
-    if(this.awake)return;this.awake=true;this.root?.classList.add('awake');
-    this.menus.game.audio.uiChime?.(true);
-    setTimeout(()=>this.items[this.index]?.button.focus({preventScroll:true}),60);
-  }
   select(i,sound,silent=false){
     if(!this.items.length)return;
     i=(i+this.items.length)%this.items.length;
@@ -186,15 +196,28 @@ export class TitleScreen{
     if(document.activeElement!==this.items[i].button&&this.root?.classList.contains('awake'))this.items[i].button.focus({preventScroll:true});
   }
   move(step){this.select(this.index+step,true)}
+  // On the start screen, ready for the first key, click or tap (the title is already visible).
+  waiting(){return this.menus.page==='title'&&!this.started&&!this.busy&&!this.menus.host.classList.contains('title-wait')}
+  // Passes the start screen: a soft chime, the prompt fades out, the menu fades in item by item.
+  start(){
+    if(this.started)return;this.started=true;this.startedAt=performance.now();
+    this.menus.game.audio.uiChime?.(true);
+    this.select(0,false,true);this.root?.classList.add('awake');
+    setTimeout(()=>this.items[this.index]?.button.focus({preventScroll:true}),60);
+  }
   async confirm(){
-    const item=this.items[this.index];if(!item||this.busy||!this.awake&&this.menus.page==='title')return;
+    const item=this.items[this.index];if(!item||this.busy)return;
     this.busy=true;this.menus.game.audio.uiChime?.();
     item.button.classList.add('chosen');this.root.classList.add('leaving');
     await wait(230);item.action();
   }
   back(){
     if(this.busy)return true;const page=this.menus.page;
-    if(page==='title')return true;
+    if(page==='title'){// Esc on the menu: back to the start screen
+      if(!this.started)return true;
+      this.started=false;this.busy=true;uiSound('back');this.root.classList.add('leaving');
+      wait(200).then(()=>this.menus.show('title'));return true;
+    }
     const target={pause:'play',leave:'pause'}[page]??'title';
     this.busy=true;uiSound('back');this.root.classList.add('leaving');
     wait(200).then(()=>this.menus.show(target));return true;
@@ -211,6 +234,8 @@ export class TitleScreen{
   }
   async fadeToBlack(){this.veil.classList.add('on');await wait(520)}
   async enterGame(){
+    if(this.menus.need)await this.menus.need();// before the game exists: wait for it (loading screen)
+    const {finishLoading}=await import('../core/bootSteps.js');
     const g=this.menus.game;
     // Through the loading screen: it finishes whatever is still loading and prepares the first frame.
     await finishLoading(g,()=>{this.motes.show(false);this.menus.show('play')});
@@ -225,7 +250,10 @@ export class TitleScreen{
   key(e){
     const k=e.key.toLowerCase();
     const swallow=()=>{e.preventDefault();e.stopImmediatePropagation();return true};
-    if(this.menus.page==='title'&&!this.awake){if(!this.ready||['meta','control','alt','shift','tab'].includes(k))return swallow();this.wake();return swallow()}
+    if(this.menus.page==='title'&&!this.started){// start screen: any key passes it
+      if(['meta','control','alt','shift','tab','capslock'].includes(k)||/^f\d+$/.test(k))return false;
+      if(this.waiting()&&!e.repeat)this.start();return swallow();
+    }
     if(['w','arrowup'].includes(k)){this.move(-1);return swallow()}
     if(['s','arrowdown','tab'].includes(k)){this.move(e.shiftKey&&k==='tab'?-1:1);return swallow()}
     if(['enter',' ','f'].includes(k)){if(!e.repeat)this.confirm();return swallow()}
@@ -240,9 +268,9 @@ export class TitleScreen{
     const press=(i,name)=>{const down=!!pad.buttons[i]?.pressed;const edge=down&&!this.pad[name];this.pad[name]=down;return edge};
     const y=pad.axes[1]||0,dir=pad.buttons[12]?.pressed||y<-.55?-1:pad.buttons[13]?.pressed||y>.55?1:0;
     this.padRepeat=Math.max(0,(this.padRepeat||0)-dt);
-    if(dir!==this.padDir||(dir&&this.padRepeat===0)){if(dir&&this.awake)this.move(dir);this.padRepeat=dir===this.padDir?.16:.38;this.padDir=dir}
+    if(dir!==this.padDir||(dir&&this.padRepeat===0)){if(dir&&this.root?.classList.contains('awake'))this.move(dir);this.padRepeat=dir===this.padDir?.16:.38;this.padDir=dir}
     const a=press(0,'a'),b=press(1,'b'),start=press(9,'start');
-    if(!this.awake&&this.menus.page==='title'&&(a||b||start)&&this.ready){this.wake();return}
+    if(this.menus.page==='title'&&!this.started){if((a||b||start)&&this.waiting())this.start();return}
     if(a||start)this.confirm();else if(b)this.back();
   }
   leave(){this.motes.show(false)}

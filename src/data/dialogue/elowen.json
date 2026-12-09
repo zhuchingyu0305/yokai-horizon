@@ -9,7 +9,7 @@
           "emotion": "happy"
         },
         {
-          "text": "Three sleeping runes hold the road closed. Will you wake them?",
+          "text": "Three sleeping runes hold the road closed. Will you wake them, {hero}?",
           "gesture": "nod",
           "emotion": "happy",
           "when": {

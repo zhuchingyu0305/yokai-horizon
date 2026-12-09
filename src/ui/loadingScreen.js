@@ -36,10 +36,6 @@ const tipPool=[...tipsData.tips,...tipsData.lore];
 // Night in the world clock (WorldClock: open from 6:00 to 21:00).
 export const nightAt=hours=>{const h=((hours%24)+24)%24;return h<6||h>=21};
 
-// Keys pressed while the loader waits belong to it alone (registered before any game listener).
-let keyWaiter=null;
-const take=e=>{if(!keyWaiter)return;if(e.type==='keydown'&&['Meta','Control','Alt','Shift','Tab'].includes(e.key))return;e.preventDefault();e.stopImmediatePropagation();const done=keyWaiter;keyWaiter=null;done()};
-addEventListener('keydown',take,true);addEventListener('pointerdown',take,true);
 
 // Small seeded random so drawings stay the same between frames and resizes.
 const seeded=seed=>()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
@@ -58,15 +54,15 @@ class LoadingScreen{
 
   // steps: ids of the real loading steps. Options: night (loading into night time), and for
   // fast travel or region changes: place (destination name) and region (illustration id).
-  // boot: first launch, where only the title artwork shows (no loading screen).
+  // boot: first launch, where the title shows at once and the loader stays hidden (see reveal()).
   open(steps,{night=false,place=null,region=null,boot=false}={}){
     if(!el)return;
     this.plan=steps.map(id=>({id,weight:timings[id]??DEFAULT_MS[id]??300}));this.total=this.plan.reduce((a,s)=>a+s.weight,0)||1;
     this.target=this.value=0;this.openedAt=performance.now();this.sparkleAt=null;this.dust.length=0;
-    el.classList.toggle('boot',boot);
+    el.classList.toggle('boot',boot);document.documentElement.classList.toggle('boot',boot);
     this.night=night;this.travel=!!place;this.applyVariant(region);
     $('.place').textContent=place||'';
-    el.classList.remove('hidden','complete','awaiting','white','blinking');$('.error').hidden=true;$('.foot').hidden=false;
+    el.classList.remove('hidden','complete','white','blinking');$('.error').hidden=true;$('.foot').hidden=false;
     this.status(LABELS[steps[0]]||'');this.setPct(0);
     if(this.travel){clearInterval(this.tipTimer);$('.tip').textContent=''}else this.startTips();
     this.loop();
@@ -105,28 +101,25 @@ class LoadingScreen{
   // Runs one step. `work(report)` may call report(fraction) as it goes.
   async step(id,work){const report=await this.begin(id);const result=await work(report);this.end();return result}
 
-  // The stroke completes with a sparkle, the fox mask blinks, then (first launch) "Press any
-  // key", then a fade through white into the title or the game.
-  async finish({pressKey=false,beforeClose=null}={}){
+  // First launch: show the loader over the title after all (the player chose something that needs
+  // the game before it finished loading). Progress continues from where the boot load is.
+  reveal(){if(!el)return;el.classList.remove('boot');document.documentElement.classList.remove('boot')}
+  // The stroke completes with a sparkle, the fox mask blinks, then a fade through white into the
+  // title or the game.
+  async finish({beforeClose=null}={}){
     this.end();this.target=1;this.status(LABELS.ready);el?.classList.add('complete');
     if(!el){beforeClose?.();return}
-    if(el.classList.contains('boot')){beforeClose?.();this.close();setTimeout(()=>el.classList.remove('boot'),800);return}
+    if(el.classList.contains('boot')){// never shown: close at once, with no fade that could show the paper
+      beforeClose?.();el.style.transition='none';this.close();void el.offsetWidth;this.reveal();requestAnimationFrame(()=>{el.style.transition=''});return}
     const minimum=this.travel?1300:800,shownFor=performance.now()-this.openedAt;
     if(shownFor<minimum)await wait(minimum-shownFor);// never shorter than a flash
     const until=performance.now()+1200;while(this.value<.999&&performance.now()<until)await wait(30);
     this.value=1;this.sparkleAt=performance.now();
     await wait(260);el.classList.add('blinking');await wait(170);el.classList.remove('blinking');await wait(380);
-    if(pressKey){el.classList.add('awaiting');await this.waitForKey();el.classList.remove('awaiting')}
     beforeClose?.();
     el.classList.add('white');await wait(450);
     this.close();
     setTimeout(()=>el.classList.remove('white'),800);
-  }
-  waitForKey(){
-    return new Promise(resolve=>{
-      keyWaiter=resolve;
-      const pad=()=>{if(!keyWaiter)return;const g=[...(navigator.getGamepads?.()||[])].find(Boolean);if(g?.buttons.some(b=>b.pressed)){keyWaiter=null;resolve();return}requestAnimationFrame(pad)};pad();
-    });
   }
   close(){if(!el)return;el.classList.add('hidden');clearInterval(this.tipTimer)}
   // A short loading screen for fast travel and region changes. Continues automatically.
@@ -144,7 +137,7 @@ class LoadingScreen{
   fail(error,{retry=()=>location.reload(),skipLabel=null}={}){
     console.error(error);
     if(!el){return Promise.resolve('retry')}
-    el.classList.remove('hidden','awaiting','white');clearInterval(this.tipTimer);
+    el.classList.remove('hidden','white');clearInterval(this.tipTimer);
     const box=$('.error');box.hidden=false;box.replaceChildren();
     const title=document.createElement('strong');title.textContent='Something went astray';
     const text=document.createElement('p');text.style.margin='0';text.textContent='A file could not be loaded. Check your connection, then try again.';

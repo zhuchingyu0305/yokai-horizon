@@ -6,6 +6,7 @@ import {cameraConfig} from '../data/cameraConfig.js';
 import {cursorKeys} from './FreeCursor.js';
 import {motionLevel,MOTION_KEY,TITLE_ART} from './titleScreen.js';
 import {guideConfig} from '../data/questGuidance.js';
+import {device,input,touchPrefs,setTouchPref,resetTouchPrefs} from '../touch/device.js';
 
 const TABS=[{id:'graphics',label:'Graphics'},{id:'display',label:'Display'},{id:'audio',label:'Audio'},{id:'controls',label:'Controls'},{id:'gameplay',label:'Gameplay'},{id:'language',label:'Language'}];
 const TAB_KEY='crownvale-settings-tab';
@@ -68,6 +69,22 @@ export class SettingsScreen{
   }
   tick(dt){this.nav?.tick(dt)}
 
+  // Settings → Controls → Touch (phones, tablets and touch screens).
+  touchDefs(){
+    const m=this.m,touch=m.game.touch,pct=v=>Math.round(v*100)+'%';
+    const pref=(key,label,extra)=>({label,get:()=>touchPrefs[key],set:v=>setTouchPref(key,v),reset:()=>setTouchPref(key,{size:1,opacity:.6,sensitivity:1}[key]??false),...extra});
+    return [
+      {section:'Touch'},
+      pref('size','Button size',{kind:'slider',min:.7,max:1.4,step:.05,format:pct,desc:'Size of the on-screen joystick and action buttons.'}),
+      pref('opacity','Button opacity',{kind:'slider',min:.25,max:1,step:.05,format:pct,desc:'How see-through the on-screen controls are when not pressed.'}),
+      pref('sensitivity','Camera sensitivity',{kind:'slider',min:.3,max:3,step:.1,format:v=>v.toFixed(1)+'×',desc:'How far the camera turns when you drag on the right side of the screen.'}),
+      pref('invertY','Invert vertical drag',{kind:'toggle',desc:'Dragging up tilts the camera down.'}),
+      pref('leftHanded','Left-handed layout',{kind:'toggle',desc:'Joystick on the right, action buttons on the left.'}),
+      pref('vibrate','Vibration',{kind:'toggle',reset:()=>setTouchPref('vibrate',true),desc:'A short buzz on hits and pickups (Android phones; iPhones do not allow it in the browser).'}),
+      {label:'Button layout',kind:'action',text:'Edit',run:async()=>{if(!touch)return;input.set('touch');this.frame.root.style.visibility='hidden';await touch.editLayout();this.frame.root.style.visibility=''},
+        desc:'Drag the action and interact buttons where your thumbs rest. The joystick appears wherever your left thumb touches. Save keeps your layout; Reset returns to the default.'},
+    ];
+  }
   defs(){
     const m=this.m,g=m.game,pacer=g.pacer,gx=g.graphics,audio=g.audio,orbit=g.controller.orbitInput,guide=g.guidance,cam=g.controller.followCamera;
     const pct=v=>Math.round(v)+'%',onOff=(get,set,dflt)=>({kind:'toggle',get,set,reset:()=>set(dflt)});
@@ -76,10 +93,10 @@ export class SettingsScreen{
     return {
       graphics:[
         {label:'Quality preset',kind:'select',
-          options:()=>[['Low','Low'],['Medium','Medium'],['High','High'],{value:'Custom',label:'Custom',hidden:true}],
+          options:()=>[['Low','Low'],['Medium','Medium'],['High','High'],...(device.touch||gx.quality==='Mobile'?[['Mobile','Mobile']]:[]),{value:'Custom',label:'Custom',hidden:true}],
           get:()=>gx.custom?'Custom':gx.quality,set:v=>{if(v!=='Custom')gx.setQuality(v)},reset:()=>gx.reset(),
           desc:'Sets resolution, shadows, ambient occlusion, bloom, grass and view distance together. Changing any of those below turns the preset into Custom; picking a preset again clears your changes.',
-          perf:()=>({Low:'Lightest: 1× pixel ratio, no shadows, no post effects, short view distance.',Medium:'Balanced: shadows, bloom and FXAA, medium view distance.',High:'Heaviest: 1.5× pixel ratio, ambient occlusion, SMAA, long view distance.'})[gx.quality]},
+          perf:()=>({Low:'Lightest: 1× pixel ratio, no shadows, no post effects, short view distance.',Medium:'Balanced: up to 2× pixel ratio, shadows, bloom and 4× MSAA, medium view distance.',High:'Heaviest: up to 2× pixel ratio, ambient occlusion, 4× MSAA, long view distance (trees and grass reach 40% further).',Mobile:'For phones and tablets: 70% resolution, one small shadow map, light bloom, sparse grass, short view distance.'})[gx.quality]},
         {label:'Frame rate',kind:'select',
           options:()=>pacer.options.map(o=>[o,o==='unlimited'?`Unlimited (${pacer.display})`:o+' FPS']),
           get:()=>pacer.shownChoice,set:v=>pacer.set('choice',v),reset:()=>pacer.set('choice','60'),
@@ -96,6 +113,8 @@ export class SettingsScreen{
         {label:'Limit to 30 FPS on battery',...onOff(()=>pacer.batteryCap,v=>pacer.set('battery',v),false),disabled:()=>!pacer.batterySupported,
           desc:'While the device runs on battery, the frame rate is capped at 30.',
           note:()=>pacer.batterySupported?(pacer.onBattery?'Running on battery now.':'Plugged in now.'):'This browser does not report battery state, so this option is unavailable.'},
+        ...(device.mobile||gx.saver?[{label:'Battery saver',...onOff(()=>gx.saver,v=>gx.setSaver(v),false),
+          desc:'Caps the frame rate at 30 and lowers the resolution a little, for longer play on a charge.',perf:'Saves battery and keeps the phone cooler.'}]:[]),
         {section:'Effects'},
         {label:'Shadows',...onOff(()=>gx.value('shadows'),v=>gx.set('shadows',v),null),reset:null,
           desc:'Soft shadows from the sun and moon, cast by characters, trees and buildings.',perf:'Moderate cost; noticeable on integrated graphics.'},
@@ -106,6 +125,8 @@ export class SettingsScreen{
           desc:'A soft glow around bright light: lanterns, the sun on water, shrine fire.',perf:'Light cost. On Low it also switches on the post-processing chain.'},
         {label:'Grass density',kind:'slider',min:0,max:100,step:5,format:pct,get:()=>Math.round(gx.value('grass')*100),set:v=>gx.set('grass',v/100),reset:null,
           desc:'How many grass blades and flowers are drawn in the meadows.',perf:'Dense grass is costly when the camera is low.'},
+        {label:'Sharpening',kind:'slider',min:0,max:100,step:5,format:pct,get:()=>Math.round(gx.value('sharpen')*100),set:v=>gx.set('sharpen',v/100),reset:()=>gx.set('sharpen',.3),
+          desc:'Contrast-adaptive sharpening: firms up edges and texture detail without halos. 0% turns it off.',perf:'Very light. Not applied on the Low preset, which skips post-processing.'},
         {section:'Menus'},
         {label:'Menu background motion',kind:'select',options:()=>[['full','Full'],['light','Light'],['off','Off']],
           get:()=>m.titleScreen.motion,set:v=>m.titleScreen.setMotion(v),reset:()=>{localStorage.removeItem(MOTION_KEY);m.titleScreen.setMotion(motionLevel())},
@@ -151,6 +172,7 @@ export class SettingsScreen{
           desc:'Hold: the cursor shows while the key is held. Toggle: press once to show, again to hide.'},
         {label:'Key bindings',kind:'action',text:'Rebind',run:()=>{m.controlsBack='settings';m.show('controls')},
           desc:'Every key and button, and rebinding for movement, combat and menus.'},
+        ...(device.touch?this.touchDefs():[]),
       ],
       gameplay:[
         {label:'Turn camera to objective',...onOff(()=>guide.turn,v=>{guide.turn=v;store('crownvale-guide-camera',v?'on':'off')},true),

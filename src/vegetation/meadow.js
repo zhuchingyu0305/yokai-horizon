@@ -2,7 +2,26 @@ import {lots,inLot} from '../data/westmere.js';
 import {surfaces} from '../data/surfaces.js';
 import * as T from 'three';
 import {height,roadDistance,waterDistance} from '../terrain/region.js';
-import {random,paint,haze,ball,pole,spike} from '../shaders/palette.js';
+import {random,paint,haze,ball,pole,spike,bayer4} from '../shaders/palette.js';
+
+// Distance LOD with a dithered cross-fade per instance (tree chunk, leaf card, moss): over a band
+// past each switch distance the outgoing level keeps the pixels where the 4x4 threshold is below
+// its share and the incoming level keeps exactly the rest, so nothing pops and nothing doubles.
+// Roles: 0 near, 1 coarse (then far), 2 far billboard, 3 coarse with no far level.
+const lodNear={value:80},lodFar={value:145},lodBand={value:10},grassRange={value:82};
+function lodFade(s,role){
+  s.uniforms.lodNear=lodNear;s.uniforms.lodFar=lodFar;s.uniforms.lodBand=lodBand;
+  s.vertexShader='uniform float lodNear,lodFar,lodBand;varying vec2 lodKeep;\n'+s.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+    #ifdef USE_INSTANCING
+    vec3 lodCenter=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz;
+    #else
+    vec3 lodCenter=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;
+    #endif
+    float lodD=distance(lodCenter,cameraPosition),lodF=smoothstep(lodNear,lodNear+lodBand,lodD),lodG=smoothstep(lodFar,lodFar+lodBand,lodD);
+    lodKeep=${['vec2(0.,1.-lodF)','vec2(1.-lodF,1.-lodG)','vec2(1.-lodG,2.)','vec2(1.-lodF,2.)'][role]};`);
+  s.fragmentShader='varying vec2 lodKeep;\n'+bayer4+s.fragmentShader.replace('#include <clipping_planes_fragment>',
+    '#include <clipping_planes_fragment>\n{float lodT=bayer4(gl_FragCoord.xy);if(lodT<lodKeep.x||lodT>=lodKeep.y)discard;}');
+}
 
 export function landscape(scene,collision){
   let rand=random(928);const leafSpin=random(5150);const dummy=new T.Object3D(), batches=new Map();
@@ -44,7 +63,7 @@ const leafMap=new T.CanvasTexture(leaves);leafMap.colorSpace=T.SRGBColorSpace;
     }
   }
   const leafMass=new T.CanvasTexture(mass);leafMass.colorSpace=T.SRGBColorSpace;leafMass.wrapS=leafMass.wrapT=T.RepeatWrapping;leafMass.repeat.set(3,2);
-  leafMass.anisotropy=4;
+  leafMass.anisotropy=16;
   // Furrowed bark: vertical ridges with lichen flecks, tiled around trunks and limbs.
   const barkCanvas=document.createElement('canvas');barkCanvas.width=128;barkCanvas.height=256;const bctx=barkCanvas.getContext('2d');
   bctx.fillStyle='#c4bdb1';bctx.fillRect(0,0,128,256);
@@ -54,7 +73,7 @@ const leafMap=new T.CanvasTexture(leaves);leafMap.colorSpace=T.SRGBColorSpace;
     for(let y=0;y<=256;y+=16){x+=(leafRand()-.5)*5;bctx.lineTo(x,y)}bctx.stroke();
   }
   for(let i=0;i<90;i++){const t=170+Math.floor(leafRand()*60);bctx.fillStyle=`rgba(${t},${t+8},${t-20},.55)`;bctx.fillRect(leafRand()*128,leafRand()*256,2+leafRand()*4,1+leafRand()*3)}
-  const barkMap=new T.CanvasTexture(barkCanvas);barkMap.colorSpace=T.SRGBColorSpace;barkMap.wrapS=barkMap.wrapT=T.RepeatWrapping;barkMap.repeat.set(2,1);barkMap.anisotropy=4;
+  const barkMap=new T.CanvasTexture(barkCanvas);barkMap.colorSpace=T.SRGBColorSpace;barkMap.wrapS=barkMap.wrapT=T.RepeatWrapping;barkMap.repeat.set(2,1);barkMap.anisotropy=16;
   const leafPlane=new T.PlaneGeometry(1,1);
   function oak(x,z,size,type){
     const y=height(x,z),birch=type===1,pine=type===2,pink=type===3,dead=type===4;
@@ -129,10 +148,15 @@ const leafMap=new T.CanvasTexture(leaves);leafMap.colorSpace=T.SRGBColorSpace;
     if(geo===spike&&key.startsWith('pine'))mat.map=leafMass;
     if(['bark','birch','limbs','roots'].includes(key)){mat.map=barkMap;mat.roughness=.95}
     if(edge){mat.map=leafMap;mat.alphaTest=.42}
+    if(edge){mat.alphaToCoverage=true}// smooth cut-out edges under MSAA instead of a hard alpha-test stair
     if(key==='grass'||canopy||edge||flowerColors.includes(key)){
       mat.side=T.DoubleSide;
-      mat.onBeforeCompile=s=>{
+      // Explicit program keys: these closures share their source text, which three would otherwise
+      // use as the key (grass and flowers could end up on one another's shader).
+      const kind=key==='grass'?'grass':canopy?'canopy':edge?'edge':'flower';mat.customProgramCacheKey=()=>'meadow:'+kind;
+      mat.onBeforeCompile=(s,r,role=0)=>{
         haze(s);
+        if(canopy||edge)lodFade(s,role);
         s.uniforms.meadowTime=wind;s.uniforms.traveler=hero;
         s.vertexShader='uniform float meadowTime; uniform vec3 traveler;\n'+s.vertexShader;
         s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -146,8 +170,13 @@ const leafMap=new T.CanvasTexture(leaves);leafMap.colorSpace=T.SRGBColorSpace;
         vec3 leafEye=normalize(cameraPosition-vWorldPoint);
         float backlit=pow(max(dot(-leafEye,normalize(sunDir)),0.),3.)*smoothstep(-.05,.25,sunDir.y);
         totalEmissiveRadiance+=diffuseColor.rgb*sunTint*(backlit*.5+.06);`);
-        if(key==='grass')s.fragmentShader='varying float bladeHeight;\n'+s.fragmentShader.replace('#include <alphamap_fragment>',`#include <alphamap_fragment>
-        diffuseColor.rgb*=mix(.42,1.12,bladeHeight);`);
+        if(key==='grass'){
+          // Grass thins out with a per-pixel dither over its last 14 m instead of whole 50 m cells popping.
+          s.uniforms.grassRange=grassRange;
+          s.fragmentShader='varying float bladeHeight;uniform float grassRange;\n'+bayer4+s.fragmentShader.replace('#include <alphamap_fragment>',`#include <alphamap_fragment>
+          diffuseColor.rgb*=mix(.42,1.12,bladeHeight);
+          if(bayer4(gl_FragCoord.xy)>=1.-smoothstep(grassRange-14.,grassRange,distance(vWorldPoint,cameraPosition)))discard;`);
+        }
       };
     }
     const mesh=new T.InstancedMesh(geo,mat,items.length);items.forEach((m,i)=>{mesh.setMatrixAt(i,m);if(tints[i])mesh.setColorAt(i,tints[i])});mesh.receiveShadow=true;
@@ -155,26 +184,41 @@ const leafMap=new T.CanvasTexture(leaves);leafMap.colorSpace=T.SRGBColorSpace;
     if(['bark','birch','moss'].includes(key))collision.addMesh(mesh,key==='moss'?surfaces.rock:surfaces.matureTrunk);
     mesh.computeBoundingSphere();
     if(canopy||edge||key==='moss'){
-      const coarse=new T.InstancedMesh(key.startsWith('pine')?spike:canopy?crownFar:new T.IcosahedronGeometry(1,0),canopy?mat:paint(color),items.length);
-      coarse.instanceColor=mesh.instanceColor;coarse.instanceMatrix=mesh.instanceMatrix;coarse.boundingSphere=mesh.boundingSphere.clone();
+      if(key==='moss'&&!mat.userData.lod){const base=mat.onBeforeCompile;mat.onBeforeCompile=s=>{base(s);lodFade(s,0)};mat.customProgramCacheKey=()=>'moss-near';mat.userData.lod=true}
+      // The coarse level is its own material copy so it can take the complementary dither share.
+      let coarseMat=materials.get(key+':coarse');
+      if(!coarseMat){
+        coarseMat=mat.clone();const base=mat.onBeforeCompile,role=canopy?1:3;
+        coarseMat.onBeforeCompile=canopy?(s,r)=>base(s,r,role):s=>{haze(s);lodFade(s,role)};
+        coarseMat.customProgramCacheKey=()=>key+':coarse';materials.set(key+':coarse',coarseMat);
+      }
+      const coarse=new T.InstancedMesh(key.startsWith('pine')?spike:canopy?crownFar:new T.IcosahedronGeometry(1,0),coarseMat,items.length);
+      coarse.instanceColor=mesh.instanceColor;coarse.instanceMatrix=mesh.instanceMatrix;coarse.boundingSphere=mesh.boundingSphere.clone();coarse.boundingSphere.radius+=4;
       coarse.receiveShadow=true;scene.add(coarse);
       let far=null;
-      if(canopy){const fm=new T.MeshBasicMaterial({color,map:leafMap,alphaTest:.28,side:T.DoubleSide});
-        fm.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+      if(canopy){const fm=new T.MeshBasicMaterial({color,map:leafMap,alphaTest:.28,side:T.DoubleSide});// hard cut: coverage from mip-averaged alpha left distant billboards see-through
+        fm.onBeforeCompile=s=>{lodFade(s,2);s.vertexShader=s.vertexShader.replace('#include <project_vertex>',`vec4 mvPosition=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
           mvPosition.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz))*2.45;
           gl_Position=projectionMatrix*mvPosition;`);};
-        far=new T.InstancedMesh(leafPlane,fm,items.length);far.instanceColor=mesh.instanceColor;far.instanceMatrix=mesh.instanceMatrix;far.boundingSphere=mesh.boundingSphere.clone();scene.add(far);
+        far=new T.InstancedMesh(leafPlane,fm,items.length);far.instanceColor=mesh.instanceColor;far.instanceMatrix=mesh.instanceMatrix;far.boundingSphere=mesh.boundingSphere.clone();
+        far.boundingSphere.radius+=8;scene.add(far);// billboards are blown up 2.45x in the shader: keep them inside the culling sphere
       }
       lods.push({mesh,coarse,far,edge});
     }
     scene.add(mesh);
     if(key==='grass')groups.push(mesh);
   }
-  return {solids,update(t,p){wind.value=t;hero.value.copy(p);
-    for(const mesh of groups)mesh.visible=mesh.boundingSphere.distanceToPoint(p)<82;
-    for(const {mesh,coarse,far,edge} of lods){const d=mesh.boundingSphere.center.distanceTo(p);
-      mesh.visible=d<80;coarse.visible=!edge&&d>=80&&(!far||d<145);if(far)far.visible=d>=145}
-  },density(fraction){for(const g of groups)g.count=Math.floor(g.instanceMatrix.count*fraction)}};
+  // Cells are culled on the CPU from the camera, like the per-instance fade on the GPU (6 m slack
+  // for the camera moving after this update), so a cell is drawn wherever any of it can show.
+  const slack=6;
+  return {solids,update(t,p,eye=p){wind.value=t;hero.value.copy(p);
+    for(const mesh of groups)mesh.visible=mesh.boundingSphere.distanceToPoint(eye)<grassRange.value+slack;
+    const near=lodNear.value+lodBand.value,far=lodFar.value+lodBand.value;
+    for(const {mesh,coarse,far:billboard,edge} of lods){const d=mesh.boundingSphere.center.distanceTo(eye),r=mesh.boundingSphere.radius+slack;
+      mesh.visible=d-r<near;coarse.visible=!edge&&d+r>lodNear.value&&(!billboard||d-r<far);if(billboard)billboard.visible=d+r>lodFar.value}
+  },density(fraction){for(const g of groups)g.count=Math.floor(g.instanceMatrix.count*fraction)},
+  // Settings → quality: view distance of grass, tree detail and billboards (High reaches 40% further).
+  lod(scale){lodNear.value=80*scale;lodFar.value=145*scale;grassRange.value=82*scale}};
 }
 const blade=new T.BufferGeometry();
 const verts=[];

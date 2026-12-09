@@ -4,7 +4,7 @@
     "welcome": {
       "lines": [
         {
-          "text": "Did you see that flash by the well?",
+          "text": "{hero}! Did you see that flash by the well?",
           "gesture": "nod",
           "emotion": "surprised"
         },
