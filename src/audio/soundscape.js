@@ -105,5 +105,34 @@ export class Soundscape{
   coin(){this.v?.sample('handleCoins2',this.buses.effects,.19,.94);this.note(990,.18,.055);this.v?.tone(this.buses.effects,1320,.38,.037,{delay:.065})}
   whoosh(){this.v?.air(this.buses.effects,740,.52,.24,.13)}
   swing(heavy){this.v?.sample('knifeSlice2',this.buses.effects,.19,heavy?.83:1);this.v?.air(this.buses.effects,heavy?680:1050,heavy?.38:.25,.28,.06)}
+  // Yokai voices, synthesised: kodama clack like hollow wood, lantern ghosts flutter like paper,
+  // kappa splash, tanuki go off in a puff of smoke. Quieter the further away they are.
+  yokai(kind,event,distance=0){
+    const v=this.v;if(!v)return;const bus=this.buses.effects,near=Math.max(0,1-distance/14),r=(a,b)=>a+(b-a)*Math.random();
+    if(near<=0)return;
+    const clack=(hz,delay,level)=>{v.tone(bus,hz,.07,level*near,{type:'triangle',end:hz*.82,delay,attack:.002});v.tone(bus,hz*2.7,.035,level*.35*near,{delay,attack:.002})};
+    const flutter=(count,level,hz=3200)=>{for(let i=0;i<count;i++)setTimeout(()=>v.air(bus,hz*r(.8,1.25),r(.04,.08),level*near,.006),i*r(35,70))};
+    const puff=(level)=>{v.air(bus,520,.55,level*near,.02);v.air(bus,1500,.3,level*.5*near,.01);v.tone(bus,120,.3,level*.4*near,{end:70,attack:.02})};
+    const splash=(level,large)=>{v.air(bus,large?1300:2300,large?.42:.2,level*near,.012);v.tone(bus,large?110:180,.18,level*.5*near,{end:60});if(large)for(let i=0;i<4;i++)v.tone(bus,r(500,900),.09,level*.25*near,{end:r(1100,1500),delay:.12+i*r(.05,.12),attack:.004})};
+    if(kind==='kodama'){
+      if(event==='idle')for(let i=0;i<2+Math.floor(Math.random()*3);i++)clack(r(780,1150),i*r(.07,.12),.05);
+      else if(event==='greet')for(let i=0;i<7;i++)clack(r(850,1300),i*.075,.08);
+      else if(event==='hide'){v.tone(bus,180,.6,.06*near,{end:90,type:'triangle',attack:.05});v.air(bus,380,.7,.09*near,.08);clack(620,0,.07)}
+    }else if(kind==='lantern'){
+      if(event==='idle'){flutter(5,.05);v.tone(bus,r(420,520),.9,.012*near,{end:r(380,460),attack:.3})}
+      else if(event==='windup'){flutter(9,.08);v.air(bus,600,.45,.1*near,.1)}
+      else if(event==='struck'){v.air(bus,4200,.12,.14*near,.004);flutter(4,.07)}
+      else if(event==='defeat'){v.air(bus,900,.8,.12*near,.05);v.tone(bus,660,.9,.03*near,{end:220,attack:.05})}
+    }else if(kind==='kappa'){
+      if(event==='idle')v.tone(bus,r(900,1400),.08,.035*near,{end:r(1700,2200),attack:.003});
+      else if(event==='windup')splash(.06,false);
+      else if(event==='spill')splash(.16,true);
+      else if(event==='struck'||event==='defeat')splash(.07,event==='defeat');
+    }else if(kind==='tanuki'){
+      if(event==='reveal'){puff(.2);v.tone(bus,2600,.35,.03,{attack:.002});v.tone(bus,3950,.25,.015,{attack:.002})}
+      else if(event==='windup')v.tone(bus,r(260,320),.18,.04*near,{type:'triangle',end:200,attack:.02});
+      else if(event==='defeat')puff(.16);
+    }
+  }
   hit(heavy){this.v?.air(this.buses.effects,790,.17,.24,.01);this.note(heavy?135:184,.23,.13,'triangle',.62)}
 }

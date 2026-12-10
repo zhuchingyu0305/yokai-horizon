@@ -1,5 +1,7 @@
 // Akari is the main heroine. character/Ana.vrm stays in the repo as a backup and is not loaded.
-import akariModel from '../../character/akari.vrm?url';
+// The game loads character/web/akari.vrm: the same model with WebP textures (half the size), made
+// from character/akari.vrm by `python3 scripts/compress_vrm.py character/akari.vrm character/web/akari.vrm`.
+import akariModel from '../../character/web/akari.vrm?url';
 
 export const mainCharacter='Akari';
 export const playableCharacters=[mainCharacter,'Liora','Rowan'];

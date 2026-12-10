@@ -115,11 +115,22 @@ export function finishing(renderer,scene,camera){
   // tiny quad in a scene of its own, for compileAsync.
   let passes=null;const passCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
   const passScene=()=>{
-    const group=new T.Scene(),quad=new T.PlaneGeometry(1,1),seen=new Set();
+    const group=new T.Scene(),quad=new T.PlaneGeometry(1,1),seen=new Set();quad.deleteAttribute('normal');// match the passes' own full-screen triangle, which has no normals (part of the shader key)
     const add=m=>{if(m?.isMaterial&&!seen.has(m)){seen.add(m);group.add(new T.Mesh(quad,m))}};
     for(const pass of composer.passes){add(pass.fsQuad?.material);for(const v of Object.values(pass))[].concat(v).forEach(add)}
     return group;
   };
+  // Upload the scene's textures a few at a time between frames, so the first frame does not
+  // upload them all at once. Textures already on the GPU are skipped.
+  async function uploadTextures(){
+    const pending=new Set();
+    scene.traverse(o=>{if(!o.material)return;for(const m of [].concat(o.material))for(const v of [...Object.values(m),...Object.values(m.uniforms??{}).map(u=>u?.value)])if(v?.isTexture&&!renderer.properties.get(v).__webglTexture)pending.add(v)});
+    let start=performance.now();
+    for(const texture of pending){
+      renderer.initTexture(texture);
+      if(performance.now()-start>24){await new Promise(r=>{requestAnimationFrame(r);setTimeout(r,50)});start=performance.now()}
+    }
+  }
   const api={
     // Dynamic resolution: a factor on the quality preset's pixel ratio (the caller then resizes).
     renderScale(s){renderScale=s;renderer.setPixelRatio(ratio());composer.setPixelRatio(renderer.getPixelRatio())},
@@ -149,6 +160,9 @@ export function finishing(renderer,scene,camera){
     // frame compiled them all again in one blocking stall (7 s on an M3 Pro). The passes' own
     // materials compile too, for both an intermediate target and the screen (the last pass).
     compileAsync(){
+      // Bake the sky reflection first: materials compile with or without an environment map,
+      // so compiling before it exists would leave every program to be built again on the first frame.
+      environment(api.sky,api.sunDir,performance.now());
       const target=renderer.getRenderTarget(),jobs=[];
       if(direct())jobs.push(renderer.compileAsync(scene,camera));
       else{
@@ -157,7 +171,7 @@ export function finishing(renderer,scene,camera){
         renderer.setRenderTarget(null);jobs.push(renderer.compileAsync(passes,passCamera));
         renderer.setRenderTarget(target);
       }
-      return Promise.all(jobs);
+      return Promise.all(jobs).then(uploadTextures);
     },
     render(){
       const now=performance.now();environment(api.sky,api.sunDir,now);

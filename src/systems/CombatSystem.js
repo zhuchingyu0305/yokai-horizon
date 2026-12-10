@@ -12,20 +12,37 @@ export class CombatSystem {
     this.damageMultiplier = 1;
     this.hitThisSwing = new Set();
     this.lastAttackId = 0;
-    this.enemies = definitions.map(definition => {
-      const root = createEnemy(definition.kind);
-      root.position.set(definition.x, sampleGround(definition.x,definition.z), definition.z);
-      root.userData.definition = definition;
-      root.userData.health = definition.health;
-      root.userData.cooldown = .65 + Math.random() * .6;
-      root.userData.windup = 0;
-      root.userData.alert = false;
-      root.userData.home = { x: definition.x, z: definition.z };
-      root.userData.dead = false;
-      root.userData.disguised=definition.kind==='tanuki';
-      root.visible=!definition.night;scene.add(root);collision.body(root,.33,root.userData.height??(['wolf','boar','slime'].includes(definition.kind)?1.05:1.7));
-      return root;
-    });
+    this.enemies = definitions.map(definition => this.create(definition));
+  }
+
+  create(definition){
+    const root = createEnemy(definition.kind),collision=this.collision;
+    root.position.set(definition.x, this.sampleGround(definition.x,definition.z), definition.z);
+    root.userData.definition = definition;
+    root.userData.health = definition.health;
+    root.userData.cooldown = .65 + Math.random() * .6;
+    root.userData.windup = 0;
+    root.userData.alert = false;
+    root.userData.home = { x: definition.x, z: definition.z };
+    root.userData.dead = false;
+    root.userData.disguised=definition.kind==='tanuki';
+    root.visible=!definition.night;this.scene.add(root);collision.body(root,.33,root.userData.height??(['wolf','boar','slime'].includes(definition.kind)?1.05:1.7));
+    return root;
+  }
+
+  // A defeated creature returns at its home (see data/respawn.js). Returns false while the player
+  // is close enough to see it appear, so the caller tries again later. A kodama is never removed:
+  // it only gets a new gift.
+  respawn(definition,player){
+    if(Math.hypot(player.position.x-definition.x,player.position.z-definition.z)<30)return false;
+    const index=this.enemies.findIndex(e=>e.userData.definition.id===definition.id);
+    const old=this.enemies[index];
+    if(definition.passive){if(old){old.userData.befriended=false;old.userData.greet=0}return true}
+    if(old&&!old.userData.dead)return true;
+    if(old){this.scene.remove(old);this.collision.actors.delete(old)}
+    const root=this.create(definition);
+    if(index>=0)this.enemies[index]=root;else this.enemies.push(root);
+    return true;
   }
 
   disengage(enemy) {
@@ -39,10 +56,10 @@ export class CombatSystem {
   spirit(enemy,distance,withinReach,player,attacking,dt){
     const data=enemy.userData,name=data.definition.name;
     data.hidden=Math.max(0,(data.hidden||0)-dt);
-    if(attacking&&withinReach&&distance<3&&!data.hidden){data.hidden=6;this.ui.toast(`The ${name} sinks into the roots`)}
+    if(attacking&&withinReach&&distance<3&&!data.hidden){data.hidden=6;this.ui.toast(`The ${name} sinks into the roots`);this.cue(enemy,'hide',distance)}
     const sheathed=!['ready','drawing'].includes(player.userData.blade?.mode);
     if(!data.befriended&&!data.hidden&&withinReach&&distance<2.2&&sheathed&&!attacking){
-      data.befriended=true;data.greet=1;this.ui.toast(`A ${name} rattles its head at you · it leaves a gift`);this.onBefriend?.(enemy);
+      data.befriended=true;data.greet=1;this.ui.toast(`A ${name} rattles its head at you · it leaves a gift`);this.cue(enemy,'greet',distance);this.onBefriend?.(enemy);
     }else if(!data.befriended&&!data.hidden&&distance<2.2&&!sheathed&&!data.warned){data.warned=true;this.ui.toast(`The ${name} trembles at your blade · sheathe it`)}
     if(distance>4)data.warned=false;
     data.greet=Math.max(0,(data.greet||0)-dt);
@@ -50,8 +67,11 @@ export class CombatSystem {
   }
   reveal(enemy){
     const data=enemy.userData;data.disguised=false;data.alert=true;data.cooldown=1.1;
-    data.animate?.('reveal',0);this.ui.toast(`The kettle was a ${data.definition.name}!`);
+    data.animate?.('reveal',0);this.ui.toast(`The kettle was a ${data.definition.name}!`);this.cue(enemy,'reveal');
   }
+
+  // Yokai sound cues: Game routes them to the soundscape (kind, event, distance from the player).
+  cue(enemy,event,distance=0){this.onCue?.(enemy.userData.definition.kind,event,distance)}
 
   // Called when the player falls: every living enemy forgets them and heads home.
   resetAggro() {
@@ -80,6 +100,7 @@ export class CombatSystem {
       const dz = p.z - enemy.position.z;
       const distance = Math.hypot(dx, dz);
       const withinReach=Math.abs(p.y-enemy.position.y)<1.75;
+      if(distance<14&&!data.hidden&&!data.disguised){if(!data.met){data.met=true;this.cue(enemy,'meet',distance)}data.murmur=(data.murmur??Math.random()*4)-dt;if(data.murmur<=0){data.murmur=3+Math.random()*5;this.cue(enemy,'idle',distance)}}
       if(definition.passive){this.spirit(enemy,distance,withinReach,player,attacking,dt);continue}
       if(data.disguised){// tanuki: a kettle by the road until the player comes close or strikes it
         data.animate?.('disguised',dt,player);
@@ -116,7 +137,7 @@ export class CombatSystem {
       if (withinReach && data.alert && !(data.stunned>0) && distance <= strikeRange && data.windup <= 0 && data.cooldown <= 0) {
         data.windup = definition.kind === 'wolf' ? .38 : .58;
         data.cooldown = 99;
-        this.ui.toast(`${definition.name} winds up · move or counter`);
+        this.ui.toast(`${definition.name} winds up · move or counter`);this.cue(enemy,'windup',distance);
       }
       if (data.windup > 0) {
         data.windup -= dt;
@@ -147,7 +168,7 @@ export class CombatSystem {
       const spills=definition.kind==='kappa'&&heavy&&!(data.stunned>0)&&data.health>0;
       if(spills){data.stunned=2.6;data.windup=0;enemy.scale.setScalar(1)}
       this.collision.move(enemy,toEnemy.x*(heavy?.62:.26),toEnemy.z*(heavy?.62:.26),dt);
-      this.onImpact?.(enemy,damage,heavy);
+      this.onImpact?.(enemy,damage,heavy);this.cue(enemy,spills?'spill':data.health<=0?'defeat':'struck',distance);
       this.ui.enemyHealth(data.health, definition.health, definition.name);
       this.ui.toast(data.health <= 0
         ? `${definition.name} defeated`

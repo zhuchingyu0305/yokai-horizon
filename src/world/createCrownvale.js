@@ -14,17 +14,20 @@ import {drift} from '../vfx/drift.js';
 import {shape,box,pole,spike,paint,ball,boulder,rockMaterial} from '../shaders/palette.js';
 
 import {WorldStream} from '../terrain/WorldStream.js';
-export function createCrownvale(scene){
-  const ground=terrain(scene),cameraBlockers=new T.Group();
+// Building the world takes about half a second. Hand the main thread back between the big pieces
+// so the title screen keeps animating while it happens.
+const breathe=()=>new Promise(resolve=>globalThis.scheduler?.yield?scheduler.yield().then(resolve):setTimeout(resolve));
+export async function createCrownvale(scene){
+  const ground=terrain(scene),cameraBlockers=new T.Group();await breathe();
   scene.add(cameraBlockers);
   const collision=new CollisionWorld(scene);collision.addMesh(ground,'terrain');
   const sights=detours(scene,collision);
-  const features=landmarks(scene,cameraBlockers,collision);
+  const features=landmarks(scene,cameraBlockers,collision);await breathe();
   const sunDirection=new T.Vector3();
-  const light=daylight(scene,sunDirection),water=waterways(scene,collision,sunDirection),grass=landscape(scene,collision);
+  const light=daylight(scene,sunDirection),water=waterways(scene,collision,sunDirection),grass=landscape(scene,collision);await breathe();
   cameraBlockers.userData.trees=grass.solids;
   collision.addTree(cameraBlockers,'climb');
-  const town=settle(scene,cameraBlockers,collision),people=life(scene,collision,town.innDoor),particles=drift(scene);
+  const town=settle(scene,cameraBlockers,collision),people=life(scene,collision,town.innDoor),particles=drift(scene);await breathe();
   const chest=new T.Group();chest.position.set(15,floorHeight(15,6),6);scene.add(chest);
   shape(chest,box,'#955b3c',0,.4,0,1.25,.8,.85);
   for(const x of [-.4,.4])shape(chest,box,'#edbc63',x,.425,0,.12,.83,.9);// straps 2.5 cm proud of the lid and front
@@ -52,7 +55,7 @@ export function createCrownvale(scene){
     const rock=shape(scene,boulder,rockMaterial('#8d9284'),x,height(x,z)+size[1]*.5,z,...size);
     collision.addMesh(rock,surfaces.rock);
   }
-  collision.finish();
+  await breathe();collision.finish();await breathe();
   const stream=new WorldStream(scene,collision,ground.material);
   const peak=collision.floor(new T.Vector3(19,80,38)).point;
   lookoutChest=shape(scene,box,'#b88954',peak.x,peak.y+.25,peak.z,.72,.5,.52);

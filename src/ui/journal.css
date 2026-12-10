@@ -78,3 +78,11 @@
 @media(max-width:850px){.journal-header{flex-wrap:wrap;gap:6px;padding-top:9px}.journal-tabs{order:3;width:100%;justify-content:space-between;min-height:39px}.journal-tab{font-size:12px}.journal-title{font-size:24px}.journal-body{grid-template-columns:minmax(145px,29fr) minmax(0,71fr)}.journal-actions button{padding:8px;font-size:12px}.journal-card{gap:6px;padding:10px 6px}.journal-card>.ui-glyph{width:16px}}
 @media(max-width:570px){.quest-journal{padding-inline:10px}.journal-body{display:flex;flex-direction:column;gap:8px}.journal-list{max-height:25vh;flex:none;padding:5px 10px}.journal-sheet,.journal-empty{flex:1}.journal-region{padding:3px 0}.journal-card{padding:5px 9px}.card-info strong{font-size:16px}.card-region{margin-top:2px}.journal-tab{font-size:10px;gap:2px}.journal-tab .ui-glyph{width:14px}.journal-tab small{min-width:13px}.journal-hero{padding:11px 16px}.journal-actions{justify-content:center;padding:8px}}
 @media(prefers-reduced-motion:reduce){.quest-journal,.quest-completion{animation-duration:.01s}.prompt-row,.prompt-highlight{transition-duration:0s}}
+.yokai-card {padding-left:26px}.yokai-card:disabled {opacity:.45;cursor:default}
+.yokai-thumb {width:44px;height:44px;object-fit:cover;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3a5450,#14262a);box-shadow:0 0 0 1px #d9b77955}
+.yokai-card:disabled .yokai-thumb {filter:brightness(0) opacity(.5)}
+.yokai-hero {background-image:linear-gradient(90deg,#132d32fc 10%,#172e31e6 50%,#1b3a3a99),radial-gradient(ellipse at 82% 60%,#e6ca8f33,transparent 60%);min-height:clamp(150px,24vh,230px);padding-right:clamp(150px,22vw,260px)}
+.yokai-portrait {position:absolute;right:clamp(10px,2vw,36px);bottom:0;height:100%;max-height:230px;aspect-ratio:220/230;object-fit:contain;z-index:-1;filter:drop-shadow(0 6px 14px #0009)}
+.yokai-tip {font-size:14px;line-height:1.5;max-width:72ch}
+.yokai-tally {margin:0;font-size:14px;color:#d8d6c6}.yokai-tally b {color:var(--accent);font-weight:600;margin-right:18px}
+.journal-tab.yokai>.ui-glyph {color:#c7a6e0}

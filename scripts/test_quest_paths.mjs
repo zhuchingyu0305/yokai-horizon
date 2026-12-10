@@ -11,7 +11,9 @@ import {QuestPaths} from '../src/systems/QuestPaths.js';
 import {roadApproach} from '../src/systems/QuestGuidance.js';
 import {shape,ball} from '../src/shaders/palette.js';
 
-globalThis.document={createElement:()=>({getContext:()=>({beginPath(){},ellipse(){},fill(){}})})};
+// Fake 2D canvas: every drawing call is a no-op, every property can be set.
+const fakeContext=new Proxy({},{get:(t,k)=>k in t?t[k]:k==='getImageData'||k==='createImageData'?(x,y,w=1,h=1)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}):k==='measureText'?()=>({width:0}):k.startsWith?.('create')?()=>({addColorStop(){}}):()=>{},set:(t,k,v)=>(t[k]=v,true)});
+globalThis.document={createElement:()=>({width:0,height:0,style:{},getContext:()=>fakeContext})};
 const scene=new T.Scene(),world=new CollisionWorld(scene),buildings=new T.Group(),ana=new T.Group();
 scene.add(buildings,ana);world.body(ana);world.addMesh(terrain(scene),'terrain');
 landmarks(scene,buildings);world.addTree(buildings,'climb');waterways(scene,world);settle(scene,buildings,world);landscape(scene,world);

@@ -6,7 +6,7 @@
     "start": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node scripts/test_startup.mjs"
+    "test": "node scripts/test_quest_paths.mjs && node scripts/test_startup.mjs"
   },
   "dependencies": {
     "@pixiv/three-vrm": "^3.6.1",

@@ -23,6 +23,7 @@ const paths={
  bed:'<path d="M3 6v14m18-8v8M3 17h18"/><path fill="#78938f" d="M4 10h5l2 2h9v4H4z"/><path d="M5 8h4"/>',
  lever:'<path fill="#839793" d="M4 18h16v3H4z"/><path d="m9 18 6-12" stroke-width="3"/><circle fill="#ba8763" cx="16" cy="5" r="2.7"/>',
  sign:'<path d="M11 3v18"/><path fill="#a9845d" d="M3 5h14l4 3-4 3H3zM19 13H7l-4 2 4 3h12z"/>',
+ yokai:'<path d="M12 3c-5 0-8 4-8 9 0 4 2 7 4 9l1-3 2 2 1-3 1 3 2-2 1 3c2-2 4-5 4-9 0-5-3-9-8-9z"/><circle cx="9" cy="11" r="1.3"/><circle cx="15" cy="11" r="1.3"/>',
  shrine:'<path fill="#7eaa9e" d="m12 2 4 6-4 5-4-5z"/><path d="m8 13-2 6h12l-2-6M4 21h16"/>',
 };
 export function glyph(key){

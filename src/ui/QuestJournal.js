@@ -4,9 +4,12 @@ import {lookoutQuest} from '../data/questGuidance.js';
 import {glyph} from './journalIcons.js';
 import {itemIcon,clearItemTip} from './itemIcons.js';
 import {keycap,KeyHints,uiSound} from './components/index.js';
+import {bestiary} from '../data/bestiary.js';
+import {yokaiPortrait} from './yokaiPortrait.js';
+import tables from '../data/lootTables.json' with {type:'json'};
 
 const quests=[crownvale.quest,lookoutQuest];
-const tabs=[['story','Main Story','star'],['side','Side Quests','gem'],['daily','Commissions/Daily','daily'],['completed','Completed','check']];
+const tabs=[['story','Main Story','star'],['side','Side Quests','gem'],['daily','Commissions/Daily','daily'],['completed','Completed','check'],['yokai','Yokai','yokai']];
 const el=(tag,cls,text)=>{const node=document.createElement(tag);node.className=cls;if(text!==undefined)node.textContent=text;return node};
 function button(cls,label,fn){const b=el('button',cls);b.type='button';b.dataset.quiet='';b.setAttribute('aria-label',label);b.onclick=fn;return b}
 export function rewardTiles(quest){
@@ -20,7 +23,7 @@ export function rewardTiles(quest){
 export class QuestJournal{
   constructor(menus){
     this.m=menus;this.g=menus.game;
-    this.state=this.g.saved.journal??{seen:{}};this.state.seen??={};this.folded=new Set();
+    this.state=this.g.saved.journal??{seen:{}};this.state.seen??={};this.state.yokai??={};this.folded=new Set();
   }
   stage(q){return q===crownvale.quest?this.g.quest.stage:this.g.outlookClaimed?2:Number(this.g.guidance.located)}
   done(q){return q===crownvale.quest?this.g.quest.completed:this.g.outlookClaimed}
@@ -42,8 +45,19 @@ export class QuestJournal{
     anim.onfinish=()=>{this.closing=false;this.m.show(next);after?.()};
   }
   choose(q){if(q!==this.selected)uiSound('move');this.selected=q;this.render()}
+  // Yokai page: combat reports meetings, defeats and kodama gifts; the first meeting adds the entry.
+  yokaiEvent(kind,event){
+    if(!bestiary.some(e=>e.kind===kind)||!['meet','reveal','greet','defeat','spill'].includes(event))return;
+    const entry=this.state.yokai[kind]??={};
+    if(event==='defeat')entry.defeated=(entry.defeated||0)+1;
+    if(event==='greet')entry.befriended=(entry.befriended||0)+1;
+    if(!entry.met){entry.met=true;entry.fresh=true;this.g.hud.toast(`New yokai in your journal · ${bestiary.find(e=>e.kind===kind).name}`);this.g.save()}
+  }
+  metYokai(){return bestiary.filter(e=>this.state.yokai[e.kind]?.met)}
+  chooseYokai(entry){if(entry!==this.yokaiSelected)uiSound('move');this.yokaiSelected=entry;this.render()}
   switchTab(id){
     if(id!==this.categoryKey)uiSound('move');this.categoryKey=id;
+    if(id==='yokai'){this.yokaiSelected??=this.metYokai()[0];this.render();return}
     const entries=quests.filter(q=>this.category(q)===id);
     this.selected=entries.find(q=>q.id===this.state.last)??entries[0];this.render();
   }
@@ -56,7 +70,10 @@ export class QuestJournal{
     if(['escape','l','j'].includes(k)){this.close();return true}
     if(['q','e','a','d','arrowleft','arrowright'].includes(k)){
       const index=tabs.findIndex(([id])=>id===this.categoryKey);
-      this.switchTab(tabs[(index+(['q','a','arrowleft'].includes(k)?3:1))%4][0]);return true;
+      this.switchTab(tabs[(index+(['q','a','arrowleft'].includes(k)?tabs.length-1:1))%tabs.length][0]);return true;
+    }
+    if(this.categoryKey==='yokai'&&['w','s','arrowup','arrowdown'].includes(k)){
+      const met=this.metYokai();if(met.length)this.chooseYokai(met[(met.indexOf(this.yokaiSelected)+(['w','arrowup'].includes(k)?met.length-1:1))%met.length]);return true;
     }
     if(['w','s','arrowup','arrowdown'].includes(k)){
       const entries=quests.filter(q=>this.category(q)===this.categoryKey&&!this.folded.has(this.categoryKey+'|'+q.region));
@@ -70,11 +87,12 @@ export class QuestJournal{
     const nav=el('nav','journal-tabs');nav.setAttribute('aria-label','Quest categories');
     for(const [id,name,icon] of tabs){
       const b=button('journal-tab '+id,name,()=>this.switchTab(id));b.setAttribute('aria-pressed',String(id===this.categoryKey));
-      b.append(glyph(icon),el('span','',name),el('small','',String(quests.filter(q=>this.category(q)===id).length)));nav.append(b);
+      b.append(glyph(icon),el('span','',name),el('small','',id==='yokai'?this.metYokai().length+'/'+bestiary.length:String(quests.filter(q=>this.category(q)===id).length)));nav.append(b);
     }
     const prev=keycap('Q','ui-tab-hint'),next=keycap('E','ui-tab-hint');prev.onclick=()=>this.key('q');next.onclick=()=>this.key('e');
     const tabsRow=el('div','journal-tabbar');tabsRow.append(prev,nav,next);
     header.append(title,tabsRow);host.append(header);
+    if(this.categoryKey==='yokai'){this.renderYokai(host);return}
     const q0=this.selected,canTrack=q0&&!this.done(q0);
     const hints=KeyHints([{keys:['Esc'],label:this.m.subBack==='pause'?'Back':'Close',action:()=>{uiSound('back');this.close()}},{keys:['↑','↓'],label:'Quests'},canTrack&&{keys:['T'],label:this.g.guidance.tracked===q0.id?'Untrack':'Track',action:()=>this.track()}]);
     hints.el.classList.add('journal-hints');
@@ -109,6 +127,37 @@ export class QuestJournal{
     if(this.state.last!==q.id||this.badge(q)){
       this.state.last=q.id;this.state.seen[q.id]=this.revision(q);this.g.save();
     }
+  }
+  renderYokai(host){
+    const hints=KeyHints([{keys:['Esc'],label:this.m.subBack==='pause'?'Back':'Close',action:()=>{uiSound('back');this.close()}},{keys:['↑','↓'],label:'Yokai'}]);
+    hints.el.classList.add('journal-hints');
+    const body=el('div','journal-body'),list=el('aside','journal-list');body.append(list);host.append(body);
+    const met=this.metYokai();if(!met.includes(this.yokaiSelected))this.yokaiSelected=met[0];
+    for(const entry of bestiary){
+      const known=met.includes(entry),data=this.state.yokai[entry.kind]??{};
+      const row=button('journal-card yokai-card',known?entry.name:'Unknown yokai',()=>{if(known)this.chooseYokai(entry)});
+      row.disabled=!known;row.setAttribute('aria-pressed',String(entry===this.yokaiSelected));
+      const img=new Image();img.className='yokai-thumb';if(known)yokaiPortrait(this.m,entry.kind,img);else img.alt='';row.append(img);
+      const info=el('span','card-info');info.append(el('strong','',known?entry.name:'???'),el('span','card-region',known?entry.japanese:'Not yet met'));row.append(info);
+      if(known&&data.fresh){const flag=el('small','journal-badge','NEW');info.append(flag);if(entry===this.yokaiSelected){data.fresh=false;this.g.save()}}
+      list.append(row);
+    }
+    if(!this.yokaiSelected){
+      const empty=el('section','journal-empty');empty.append(glyph('yokai'),el('h2','','No yokai met yet'),el('p','journal-empty-list','Spirits wander Hollowroot Wood, the rivers and the night roads.'));
+      body.append(empty);host.append(hints.el);return;
+    }
+    const entry=this.yokaiSelected,data=this.state.yokai[entry.kind];
+    const sheet=el('section','journal-sheet'),hero=el('header','journal-hero yokai-hero');
+    const portrait=new Image();portrait.className='yokai-portrait';yokaiPortrait(this.m,entry.kind,portrait);
+    const meta=el('div','journal-meta');meta.append(glyph('location'),entry.where,el('span','',entry.temper));
+    hero.append(portrait,el('small','journal-kicker','Yokai · '+entry.japanese),el('h2','',entry.name),meta);sheet.append(hero);
+    const scroll=el('div','journal-scroll');
+    scroll.append(el('p','journal-story',entry.lore),el('h3','journal-rule','How to meet it'),el('p','objective-hint yokai-tip',entry.tip));
+    const tally=[entry.kind==='kodama'?['Gifts received',data.befriended||0]:['Defeated',data.defeated||0]];
+    const counts=el('p','yokai-tally');for(const [label,n] of tally)counts.append(el('span','',label+' '),el('b','',String(n)));
+    scroll.append(el('h3','journal-rule','Encounters'),counts,el('h3','journal-rule','Drops'));
+    const drops=el('div','journal-rewards');for(const [name] of tables[entry.kind]??[])drops.append(itemIcon(name,43));scroll.append(drops);
+    sheet.append(scroll);body.append(sheet);host.append(hints.el);
   }
   details(q){
     const stage=this.stage(q),done=this.done(q),target=this.g.guidance.resolve(q.id);

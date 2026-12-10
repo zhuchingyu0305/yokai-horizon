@@ -72,7 +72,12 @@ export class Menus{
     this.studio.add(new T.HemisphereLight(0xfff5df,0xb3ccda,2.1));const sun=new T.DirectionalLight(0xffe7c9,2);sun.position.set(2,4,3);this.studio.add(sun);
     this.painter=new T.WebGLRenderer({canvas:this.previewCanvas,antialias:true,alpha:true});this.painter.setSize(220,230,false);
     this.figure=actor(game.hero);this.studio.add(this.figure);
-    this.figure.userData.ready.then(()=>{
+    this.figure.userData.ready.then(async()=>{
+      // Compile the hero's materials for the portrait renderer off the main thread first, and upload
+      // its textures one per frame, so drawing the portrait does not freeze the title screen.
+      await this.painter.compileAsync(this.studio,this.lens);
+      const textures=new Set();this.figure.traverse(o=>{if(o.isMesh)for(const m of [].concat(o.material))for(const v of [...Object.values(m),...Object.values(m.uniforms??{}).map(u=>u?.value)])if(v?.isTexture)textures.add(v)});
+      for(const texture of textures){this.painter.initTexture(texture);await new Promise(r=>{requestAnimationFrame(r);setTimeout(r,50)})}
       const head=this.figure.userData.vrm?.humanoid.getRawBoneNode('head')?.getWorldPosition(new T.Vector3());
       const faceY=head?head.y+.07:1.64;
       this.lens.position.set(.06,faceY+.04,.98);this.lens.lookAt(0,faceY,0);this.painter.render(this.studio,this.lens);if(!heroPortraits[game.hero])document.querySelector('#portrait').src=this.previewCanvas.toDataURL();this.lens.position.set(0,1.06,4.25);this.lens.lookAt(0,1,0)});

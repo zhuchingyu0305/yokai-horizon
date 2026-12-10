@@ -23,6 +23,12 @@ function heroSpringColliders(vrm){
     if(extra)joint.colliderGroups=[...new Set([...joint.colliderGroups,...extra])];
   }
 }
+// Bounds of a mesh in its rest pose. The model is still in its bind pose here, so the geometry's own
+// box gives the same answer as skinning every vertex (Box3 precise mode) at a fraction of the cost.
+function restBox(mesh){
+  mesh.geometry.boundingBox??mesh.geometry.computeBoundingBox();
+  return mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld);
+}
 export function actor(name){
   const root=new T.Group();root.name=name;
   const wolf=name==='BriarWolf';
@@ -40,11 +46,11 @@ export function actor(name){
     if(hero||root.userData.visualRoot)heroSpringColliders(vrm);
     if(hero||root.userData.visualRoot){
       model.updateMatrixWorld(true);
-      const bounds=new T.Box3().setFromObject(model,true);
+      const bounds=new T.Box3();model.traverse(o=>{if(o.isMesh)bounds.union(restBox(o))});
       // The hero's height is soles to the top of the head: leave out the hair mesh
       // (fringe, ahoge, accessories), which stands above the scalp.
       const body=new T.Box3();
-      if(hero)model.traverse(o=>{if(o.isMesh&&!/hair/i.test(o.name+' '+(o.parent?.name??'')))body.expandByObject(o,true)});
+      if(hero)model.traverse(o=>{if(o.isMesh&&!/hair/i.test(o.name+' '+(o.parent?.name??'')))body.union(restBox(o))});
       const height=(body.isEmpty()?bounds:body).max.y-bounds.min.y;
       if(Number.isFinite(height)&&height>0){
         const visual=new T.Group();
